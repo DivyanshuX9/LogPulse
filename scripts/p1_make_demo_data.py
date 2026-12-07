@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -29,7 +29,7 @@ from logpulse.config import DATASETS, INCIDENT_GAP, LOOKBACK_MINUTES, OUTPUT_DIR
 from logpulse.contracts import Anomaly, EarlyWarning, RouteDecision, TrialResult
 from logpulse.data import store
 from logpulse.io import load_json, load_models
-from logpulse.llm.redact import redact_evidence
+from logpulse.llm.redact import redact_evidence, redact_text
 
 DEMO_DIR = ROOT_DIR / "web" / "public" / "demo"
 SEV_W = {"CRITICAL": 1.0, "HIGH": 0.7, "MEDIUM": 0.4, "LOW": 0.2}
@@ -92,8 +92,26 @@ def ev_dump(refs) -> list[dict]:
     return [r.model_dump(mode="json") for r in redact_evidence(list(refs))]
 
 
+_ID_KEY = re.compile(r"(^|_)ids?$")
+_KEEP_KEYS = {"source", "target", "node_id"}       # component / node ids in graph edges
+
+
+def redact_json(data, key: str = ""):
+    """Redact IPs, tokens and request ids in every text value; id fields stay intact so citations still resolve."""
+    if _ID_KEY.search(key) or key in _KEEP_KEYS:
+        return data
+    if isinstance(data, str):
+        return redact_text(data)
+    if isinstance(data, list):
+        return [redact_json(x, key) for x in data]
+    if isinstance(data, dict):
+        return {k: redact_json(v, k) for k, v in data.items()}
+    return data
+
+
 def write(dir_: Path, name: str, data) -> None:
-    (dir_ / name).write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
+    data = json.loads(json.dumps(data, default=str))
+    (dir_ / name).write_text(json.dumps(redact_json(data), indent=2), encoding="utf-8")
 
 
 # ----------------------------------------------------------------------------------------------
@@ -508,7 +526,7 @@ def build(dataset: str, source: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for name in ("anomalies.json", "trials.json", "early_warnings.json", "route_log.json", "profile.json"):
         if (src / name).exists():
-            shutil.copyfile(src / name, out / name)
+            write(out, name, json.loads((src / name).read_text(encoding="utf-8")))
     anomalies = load_models(src / "anomalies.json", Anomaly)
     trials = {t.anomaly_id: t for t in load_models(src / "trials.json", TrialResult)}
     warnings = load_models(src / "early_warnings.json", EarlyWarning)
@@ -533,8 +551,8 @@ def build(dataset: str, source: str) -> None:
         write(out, name, data)
     if scen:
         write(out, "demo_scenario.json", scen)
-    (out / "report.md").write_text(build_report(dataset, source, health, preds, incidents, recs, anomalies, trials,
-                                                warnings, score, route), encoding="utf-8")
+    (out / "report.md").write_text(redact_text(build_report(dataset, source, health, preds, incidents, recs, anomalies,
+                                                            trials, warnings, score, route)), encoding="utf-8")
     print(f"{dataset}/{source}: {len(anomalies)} anomalies, {len(incidents)} incidents, {len(preds)} predictions, "
           f"{len(health)} health tiles, {len(recs)} recommendations, {len(frames)} replay frames -> {out}")
 

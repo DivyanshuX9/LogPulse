@@ -31,7 +31,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: a445709b-6ad0-40ec-8860-bec60b6ca0c2] Deleting instance files /var/lib/nova/instances/a445709b-6ad0-40ec-8860-bec60b6ca0c2_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/a445709b-6ad0-40ec-8860-bec60b6ca0c2_del"
       },
       {
         "event_id": "openstack:abnormal:16755",
@@ -39,7 +39,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: a445709b-6ad0-40ec-8860-bec60b6ca0c2] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:16753",
@@ -47,7 +47,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: a445709b-6ad0-40ec-8860-bec60b6ca0c2] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:16731",
@@ -55,7 +55,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: a445709b-6ad0-40ec-8860-bec60b6ca0c2] Took 51.59 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 51.59 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:16730",
@@ -63,7 +63,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: a445709b-6ad0-40ec-8860-bec60b6ca0c2] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -99,7 +99,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 544fd51c-4edc-4780-baae-ba1d80a0acfc] Deleting instance files /var/lib/nova/instances/544fd51c-4edc-4780-baae-ba1d80a0acfc_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/544fd51c-4edc-4780-baae-ba1d80a0acfc_del"
       },
       {
         "event_id": "openstack:abnormal:12007",
@@ -107,7 +107,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 544fd51c-4edc-4780-baae-ba1d80a0acfc] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:12005",
@@ -115,7 +115,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 544fd51c-4edc-4780-baae-ba1d80a0acfc] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:11983",
@@ -123,7 +123,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 544fd51c-4edc-4780-baae-ba1d80a0acfc] Took 42.81 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 42.81 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:11982",
@@ -131,7 +131,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 544fd51c-4edc-4780-baae-ba1d80a0acfc] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -167,7 +167,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: b8832d33-313f-449f-beb6-cf80fa18a5dd] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:17297",
@@ -175,7 +175,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T6",
         "level": "INFO",
-        "snippet": "[instance: b8832d33-313f-449f-beb6-cf80fa18a5dd] VM Paused (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Paused (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:17296",
@@ -183,7 +183,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T5",
         "level": "INFO",
-        "snippet": "[instance: b8832d33-313f-449f-beb6-cf80fa18a5dd] VM Started (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Started (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:17255",
@@ -191,7 +191,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 1643649d-2f42-4303-bfcd-7798baec19f9] Deleting instance files /var/lib/nova/instances/1643649d-2f42-4303-bfcd-7798baec19f9_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/1643649d-2f42-4303-bfcd-7798baec19f9_del"
       },
       {
         "event_id": "openstack:abnormal:17253",
@@ -199,7 +199,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 1643649d-2f42-4303-bfcd-7798baec19f9] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -235,7 +235,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 90b447c2-73bd-49fd-bf8c-358c7e16db84] Took 20.69 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.69 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:12178",
@@ -243,7 +243,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 90b447c2-73bd-49fd-bf8c-358c7e16db84] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:12177",
@@ -251,7 +251,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 90b447c2-73bd-49fd-bf8c-358c7e16db84] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:12176",
@@ -259,7 +259,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 90b447c2-73bd-49fd-bf8c-358c7e16db84] Took 19.89 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.89 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:12175",
@@ -267,7 +267,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 90b447c2-73bd-49fd-bf8c-358c7e16db84] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -298,7 +298,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 7eb500e0-477a-4997-b827-d28ab286cf0c] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:10565",
@@ -306,7 +306,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 7eb500e0-477a-4997-b827-d28ab286cf0c] Took 0.48 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.48 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:10563",
@@ -314,7 +314,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 7eb500e0-477a-4997-b827-d28ab286cf0c] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:10562",
@@ -322,7 +322,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 7eb500e0-477a-4997-b827-d28ab286cf0c] Deletion of /var/lib/nova/instances/7eb500e0-477a-4997-b827-d28ab286cf0c_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/7eb500e0-477a-4997-b827-d28ab286cf0c_del complete"
       },
       {
         "event_id": "openstack:abnormal:10561",
@@ -330,7 +330,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 7eb500e0-477a-4997-b827-d28ab286cf0c] Deleting instance files /var/lib/nova/instances/7eb500e0-477a-4997-b827-d28ab286cf0c_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/7eb500e0-477a-4997-b827-d28ab286cf0c_del"
       }
     ]
   },
@@ -365,7 +365,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T2",
         "level": "INFO",
-        "snippet": "[instance: 7e67a1c0-f296-458e-9e2c-1d96afdf3051] Creating image"
+        "snippet": "[instance: <UUID>] Creating image"
       },
       {
         "event_id": "openstack:abnormal:10306",
@@ -373,7 +373,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T35",
         "level": "INFO",
-        "snippet": "[instance: 7e67a1c0-f296-458e-9e2c-1d96afdf3051] Claim successful"
+        "snippet": "[instance: <UUID>] Claim successful"
       },
       {
         "event_id": "openstack:abnormal:10305",
@@ -381,7 +381,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T34",
         "level": "INFO",
-        "snippet": "[instance: 7e67a1c0-f296-458e-9e2c-1d96afdf3051] vcpu limit not specified, defaulting to unlimited"
+        "snippet": "[instance: <UUID>] vcpu limit not specified, defaulting to unlimited"
       },
       {
         "event_id": "openstack:abnormal:10302",
@@ -389,7 +389,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T31",
         "level": "INFO",
-        "snippet": "[instance: 7e67a1c0-f296-458e-9e2c-1d96afdf3051] Total disk: 15 GB, used: 0.00 GB"
+        "snippet": "[instance: <UUID>] Total disk: 15 GB, used: 0.00 GB"
       },
       {
         "event_id": "openstack:abnormal:10303",
@@ -397,7 +397,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T32",
         "level": "INFO",
-        "snippet": "[instance: 7e67a1c0-f296-458e-9e2c-1d96afdf3051] disk limit not specified, defaulting to unlimited"
+        "snippet": "[instance: <UUID>] disk limit not specified, defaulting to unlimited"
       }
     ]
   },
@@ -429,7 +429,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 95bcbad0-0f31-4cfe-a4cb-c41a24c03d87] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:11807",
@@ -437,7 +437,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 95bcbad0-0f31-4cfe-a4cb-c41a24c03d87] Took 0.44 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.44 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:11805",
@@ -445,7 +445,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 95bcbad0-0f31-4cfe-a4cb-c41a24c03d87] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:11804",
@@ -453,7 +453,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 95bcbad0-0f31-4cfe-a4cb-c41a24c03d87] Deletion of /var/lib/nova/instances/95bcbad0-0f31-4cfe-a4cb-c41a24c03d87_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/95bcbad0-0f31-4cfe-a4cb-c41a24c03d87_del complete"
       },
       {
         "event_id": "openstack:abnormal:11803",
@@ -461,7 +461,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 95bcbad0-0f31-4cfe-a4cb-c41a24c03d87] Deleting instance files /var/lib/nova/instances/95bcbad0-0f31-4cfe-a4cb-c41a24c03d87_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/95bcbad0-0f31-4cfe-a4cb-c41a24c03d87_del"
       }
     ]
   },
@@ -497,7 +497,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 9f9aa39d-178d-4d17-9d1a-9632f2f33055] Took 1.03 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.03 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:17056",
@@ -505,7 +505,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 9f9aa39d-178d-4d17-9d1a-9632f2f33055] Deletion of /var/lib/nova/instances/9f9aa39d-178d-4d17-9d1a-9632f2f33055_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/9f9aa39d-178d-4d17-9d1a-9632f2f33055_del complete"
       },
       {
         "event_id": "openstack:abnormal:17055",
@@ -513,7 +513,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 9f9aa39d-178d-4d17-9d1a-9632f2f33055] Deleting instance files /var/lib/nova/instances/9f9aa39d-178d-4d17-9d1a-9632f2f33055_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/9f9aa39d-178d-4d17-9d1a-9632f2f33055_del"
       },
       {
         "event_id": "openstack:abnormal:17053",
@@ -521,7 +521,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 9f9aa39d-178d-4d17-9d1a-9632f2f33055] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:17051",
@@ -529,7 +529,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 9f9aa39d-178d-4d17-9d1a-9632f2f33055] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -562,7 +562,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: cf03987c-f2cd-44ce-b877-7151b9929bcd] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:9721",
@@ -570,7 +570,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: cf03987c-f2cd-44ce-b877-7151b9929bcd] Took 0.63 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.63 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:9719",
@@ -578,7 +578,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: cf03987c-f2cd-44ce-b877-7151b9929bcd] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:9718",
@@ -586,7 +586,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: cf03987c-f2cd-44ce-b877-7151b9929bcd] Deletion of /var/lib/nova/instances/cf03987c-f2cd-44ce-b877-7151b9929bcd_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/cf03987c-f2cd-44ce-b877-7151b9929bcd_del complete"
       },
       {
         "event_id": "openstack:abnormal:9717",
@@ -594,7 +594,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: cf03987c-f2cd-44ce-b877-7151b9929bcd] Deleting instance files /var/lib/nova/instances/cf03987c-f2cd-44ce-b877-7151b9929bcd_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/cf03987c-f2cd-44ce-b877-7151b9929bcd_del"
       }
     ]
   },
@@ -627,7 +627,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 04c96eea-5666-4c95-bc33-bebd1c0d2f39] Took 0.49 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.49 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:10851",
@@ -635,7 +635,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 04c96eea-5666-4c95-bc33-bebd1c0d2f39] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:10850",
@@ -643,7 +643,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 04c96eea-5666-4c95-bc33-bebd1c0d2f39] Deletion of /var/lib/nova/instances/04c96eea-5666-4c95-bc33-bebd1c0d2f39_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/04c96eea-5666-4c95-bc33-bebd1c0d2f39_del complete"
       },
       {
         "event_id": "openstack:abnormal:10849",
@@ -651,7 +651,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 04c96eea-5666-4c95-bc33-bebd1c0d2f39] Deleting instance files /var/lib/nova/instances/04c96eea-5666-4c95-bc33-bebd1c0d2f39_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/04c96eea-5666-4c95-bc33-bebd1c0d2f39_del"
       },
       {
         "event_id": "openstack:abnormal:10847",
@@ -659,7 +659,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 04c96eea-5666-4c95-bc33-bebd1c0d2f39] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -692,7 +692,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 56abb95b-c1e8-4e00-a172-31ccd11bbb46] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:12308",
@@ -700,7 +700,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 56abb95b-c1e8-4e00-a172-31ccd11bbb46] Took 0.48 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.48 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:12306",
@@ -708,7 +708,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 56abb95b-c1e8-4e00-a172-31ccd11bbb46] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:12305",
@@ -716,7 +716,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 56abb95b-c1e8-4e00-a172-31ccd11bbb46] Deletion of /var/lib/nova/instances/56abb95b-c1e8-4e00-a172-31ccd11bbb46_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/56abb95b-c1e8-4e00-a172-31ccd11bbb46_del complete"
       },
       {
         "event_id": "openstack:abnormal:12304",
@@ -724,7 +724,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 56abb95b-c1e8-4e00-a172-31ccd11bbb46] Deleting instance files /var/lib/nova/instances/56abb95b-c1e8-4e00-a172-31ccd11bbb46_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/56abb95b-c1e8-4e00-a172-31ccd11bbb46_del"
       }
     ]
   },
@@ -757,7 +757,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 3767ce86-aa8a-4339-b38f-e4c3d166a4f9] Took 0.47 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.47 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:12568",
@@ -765,7 +765,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 3767ce86-aa8a-4339-b38f-e4c3d166a4f9] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:12567",
@@ -773,7 +773,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 3767ce86-aa8a-4339-b38f-e4c3d166a4f9] Deletion of /var/lib/nova/instances/3767ce86-aa8a-4339-b38f-e4c3d166a4f9_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/3767ce86-aa8a-4339-b38f-e4c3d166a4f9_del complete"
       },
       {
         "event_id": "openstack:abnormal:12566",
@@ -781,7 +781,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 3767ce86-aa8a-4339-b38f-e4c3d166a4f9] Deleting instance files /var/lib/nova/instances/3767ce86-aa8a-4339-b38f-e4c3d166a4f9_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/3767ce86-aa8a-4339-b38f-e4c3d166a4f9_del"
       },
       {
         "event_id": "openstack:abnormal:12564",
@@ -789,7 +789,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 3767ce86-aa8a-4339-b38f-e4c3d166a4f9] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -822,7 +822,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 7cf01089-eb76-48c5-a272-6ccad4ff738d] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:13504",
@@ -830,7 +830,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 7cf01089-eb76-48c5-a272-6ccad4ff738d] Took 0.56 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.56 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:13502",
@@ -838,7 +838,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 7cf01089-eb76-48c5-a272-6ccad4ff738d] Took 1.00 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.00 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:13501",
@@ -846,7 +846,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 7cf01089-eb76-48c5-a272-6ccad4ff738d] Deletion of /var/lib/nova/instances/7cf01089-eb76-48c5-a272-6ccad4ff738d_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/7cf01089-eb76-48c5-a272-6ccad4ff738d_del complete"
       },
       {
         "event_id": "openstack:abnormal:13500",
@@ -854,7 +854,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 7cf01089-eb76-48c5-a272-6ccad4ff738d] Deleting instance files /var/lib/nova/instances/7cf01089-eb76-48c5-a272-6ccad4ff738d_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/7cf01089-eb76-48c5-a272-6ccad4ff738d_del"
       }
     ]
   },
@@ -887,7 +887,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: f7d838e7-64de-430b-9201-1727d4370d0d] Took 0.47 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.47 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:13794",
@@ -895,7 +895,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: f7d838e7-64de-430b-9201-1727d4370d0d] Took 0.99 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 0.99 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:13793",
@@ -903,7 +903,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: f7d838e7-64de-430b-9201-1727d4370d0d] Deletion of /var/lib/nova/instances/f7d838e7-64de-430b-9201-1727d4370d0d_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/f7d838e7-64de-430b-9201-1727d4370d0d_del complete"
       },
       {
         "event_id": "openstack:abnormal:13792",
@@ -911,7 +911,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: f7d838e7-64de-430b-9201-1727d4370d0d] Deleting instance files /var/lib/nova/instances/f7d838e7-64de-430b-9201-1727d4370d0d_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/f7d838e7-64de-430b-9201-1727d4370d0d_del"
       },
       {
         "event_id": "openstack:abnormal:13789",
@@ -919,7 +919,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: f7d838e7-64de-430b-9201-1727d4370d0d] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -952,7 +952,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 02035442-2009-4937-8942-ffb4ffd2d8ac] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:14741",
@@ -960,7 +960,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 02035442-2009-4937-8942-ffb4ffd2d8ac] Took 0.47 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.47 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:14739",
@@ -968,7 +968,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 02035442-2009-4937-8942-ffb4ffd2d8ac] Took 1.05 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.05 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:14738",
@@ -976,7 +976,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 02035442-2009-4937-8942-ffb4ffd2d8ac] Deletion of /var/lib/nova/instances/02035442-2009-4937-8942-ffb4ffd2d8ac_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/02035442-2009-4937-8942-ffb4ffd2d8ac_del complete"
       },
       {
         "event_id": "openstack:abnormal:14737",
@@ -984,7 +984,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 02035442-2009-4937-8942-ffb4ffd2d8ac] Deleting instance files /var/lib/nova/instances/02035442-2009-4937-8942-ffb4ffd2d8ac_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/02035442-2009-4937-8942-ffb4ffd2d8ac_del"
       }
     ]
   },
@@ -1017,7 +1017,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: f8fc0d46-61e8-46d6-aac1-14b90d0db6ea] Took 0.45 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.45 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:15020",
@@ -1025,7 +1025,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: f8fc0d46-61e8-46d6-aac1-14b90d0db6ea] Took 0.98 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 0.98 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:15019",
@@ -1033,7 +1033,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: f8fc0d46-61e8-46d6-aac1-14b90d0db6ea] Deletion of /var/lib/nova/instances/f8fc0d46-61e8-46d6-aac1-14b90d0db6ea_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/f8fc0d46-61e8-46d6-aac1-14b90d0db6ea_del complete"
       },
       {
         "event_id": "openstack:abnormal:15018",
@@ -1041,7 +1041,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: f8fc0d46-61e8-46d6-aac1-14b90d0db6ea] Deleting instance files /var/lib/nova/instances/f8fc0d46-61e8-46d6-aac1-14b90d0db6ea_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/f8fc0d46-61e8-46d6-aac1-14b90d0db6ea_del"
       },
       {
         "event_id": "openstack:abnormal:15016",
@@ -1049,7 +1049,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: f8fc0d46-61e8-46d6-aac1-14b90d0db6ea] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -1082,7 +1082,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:16220",
@@ -1090,7 +1090,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6] Took 0.62 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.62 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:16218",
@@ -1098,7 +1098,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:16217",
@@ -1106,7 +1106,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6] Deletion of /var/lib/nova/instances/9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6_del complete"
       },
       {
         "event_id": "openstack:abnormal:16216",
@@ -1114,7 +1114,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6] Deleting instance files /var/lib/nova/instances/9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/9ee57ca0-09b9-4f2b-91d2-37ec9663e0a6_del"
       }
     ]
   },
@@ -1147,7 +1147,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7] Took 0.46 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.46 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:16512",
@@ -1155,7 +1155,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7] Took 1.10 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.10 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:16511",
@@ -1163,7 +1163,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7] Deletion of /var/lib/nova/instances/3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7_del complete"
       },
       {
         "event_id": "openstack:abnormal:16510",
@@ -1171,7 +1171,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7] Deleting instance files /var/lib/nova/instances/3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7_del"
       },
       {
         "event_id": "openstack:abnormal:16507",
@@ -1179,7 +1179,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 3fd97be2-62fc-4fb7-86d7-fc48c0c7fdd7] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -1212,7 +1212,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T3",
         "level": "INFO",
-        "snippet": "[instance: 3881671d-6ee9-4acd-8954-06364dd1f645] VM Stopped (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Stopped (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:18104",
@@ -1220,7 +1220,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: 3881671d-6ee9-4acd-8954-06364dd1f645] Took 0.49 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.49 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:18103",
@@ -1228,7 +1228,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 3881671d-6ee9-4acd-8954-06364dd1f645] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:18102",
@@ -1236,7 +1236,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 3881671d-6ee9-4acd-8954-06364dd1f645] Deletion of /var/lib/nova/instances/3881671d-6ee9-4acd-8954-06364dd1f645_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/3881671d-6ee9-4acd-8954-06364dd1f645_del complete"
       },
       {
         "event_id": "openstack:abnormal:18101",
@@ -1244,7 +1244,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 3881671d-6ee9-4acd-8954-06364dd1f645] Deleting instance files /var/lib/nova/instances/3881671d-6ee9-4acd-8954-06364dd1f645_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/3881671d-6ee9-4acd-8954-06364dd1f645_del"
       }
     ]
   },
@@ -1277,7 +1277,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T23",
         "level": "INFO",
-        "snippet": "[instance: a4942a03-b710-4ad0-89a1-ad0596a72eb7] Took 0.46 seconds to deallocate network for instance."
+        "snippet": "[instance: <UUID>] Took 0.46 seconds to deallocate network for instance."
       },
       {
         "event_id": "openstack:abnormal:18380",
@@ -1285,7 +1285,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: a4942a03-b710-4ad0-89a1-ad0596a72eb7] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:18379",
@@ -1293,7 +1293,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: a4942a03-b710-4ad0-89a1-ad0596a72eb7] Deletion of /var/lib/nova/instances/a4942a03-b710-4ad0-89a1-ad0596a72eb7_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/a4942a03-b710-4ad0-89a1-ad0596a72eb7_del complete"
       },
       {
         "event_id": "openstack:abnormal:18378",
@@ -1301,7 +1301,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: a4942a03-b710-4ad0-89a1-ad0596a72eb7] Deleting instance files /var/lib/nova/instances/a4942a03-b710-4ad0-89a1-ad0596a72eb7_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/a4942a03-b710-4ad0-89a1-ad0596a72eb7_del"
       },
       {
         "event_id": "openstack:abnormal:18375",
@@ -1309,7 +1309,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: a4942a03-b710-4ad0-89a1-ad0596a72eb7] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -1345,7 +1345,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: f0668cd4-e78a-4fa9-9724-094e385c6dbb] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:11132",
@@ -1353,7 +1353,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: f0668cd4-e78a-4fa9-9724-094e385c6dbb] Deletion of /var/lib/nova/instances/f0668cd4-e78a-4fa9-9724-094e385c6dbb_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/f0668cd4-e78a-4fa9-9724-094e385c6dbb_del complete"
       },
       {
         "event_id": "openstack:abnormal:11131",
@@ -1361,7 +1361,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: f0668cd4-e78a-4fa9-9724-094e385c6dbb] Deleting instance files /var/lib/nova/instances/f0668cd4-e78a-4fa9-9724-094e385c6dbb_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/f0668cd4-e78a-4fa9-9724-094e385c6dbb_del"
       },
       {
         "event_id": "openstack:abnormal:11127",
@@ -1369,7 +1369,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: f0668cd4-e78a-4fa9-9724-094e385c6dbb] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:11125",
@@ -1377,7 +1377,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: f0668cd4-e78a-4fa9-9724-094e385c6dbb] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -1413,7 +1413,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 112d1263-e418-471a-ae30-75c310d3b844] Took 19.91 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.91 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:14625",
@@ -1421,7 +1421,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 112d1263-e418-471a-ae30-75c310d3b844] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:14624",
@@ -1429,7 +1429,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 112d1263-e418-471a-ae30-75c310d3b844] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:14623",
@@ -1437,7 +1437,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 112d1263-e418-471a-ae30-75c310d3b844] Took 19.16 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.16 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:14622",
@@ -1445,7 +1445,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 112d1263-e418-471a-ae30-75c310d3b844] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -1481,7 +1481,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: a9b135ae-af39-4c74-9413-97481bc5bf1f] Took 1.00 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.00 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:15573",
@@ -1489,7 +1489,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: a9b135ae-af39-4c74-9413-97481bc5bf1f] Deletion of /var/lib/nova/instances/a9b135ae-af39-4c74-9413-97481bc5bf1f_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/a9b135ae-af39-4c74-9413-97481bc5bf1f_del complete"
       },
       {
         "event_id": "openstack:abnormal:15572",
@@ -1497,7 +1497,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: a9b135ae-af39-4c74-9413-97481bc5bf1f] Deleting instance files /var/lib/nova/instances/a9b135ae-af39-4c74-9413-97481bc5bf1f_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/a9b135ae-af39-4c74-9413-97481bc5bf1f_del"
       },
       {
         "event_id": "openstack:abnormal:15570",
@@ -1505,7 +1505,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: a9b135ae-af39-4c74-9413-97481bc5bf1f] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:15568",
@@ -1513,7 +1513,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: a9b135ae-af39-4c74-9413-97481bc5bf1f] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -1549,7 +1549,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 4a968ed4-bc85-4ef5-83b2-cba5060bafa5] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:10456",
@@ -1557,7 +1557,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 4a968ed4-bc85-4ef5-83b2-cba5060bafa5] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:10442",
@@ -1565,7 +1565,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 4a968ed4-bc85-4ef5-83b2-cba5060bafa5] Took 20.94 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.94 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:10441",
@@ -1573,7 +1573,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 4a968ed4-bc85-4ef5-83b2-cba5060bafa5] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:10440",
@@ -1581,7 +1581,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 4a968ed4-bc85-4ef5-83b2-cba5060bafa5] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       }
     ]
   },
@@ -1617,7 +1617,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: b3718a37-1a9f-48df-89f7-8c42661ec3a8] Deleting instance files /var/lib/nova/instances/b3718a37-1a9f-48df-89f7-8c42661ec3a8_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/b3718a37-1a9f-48df-89f7-8c42661ec3a8_del"
       },
       {
         "event_id": "openstack:abnormal:10179",
@@ -1625,7 +1625,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: b3718a37-1a9f-48df-89f7-8c42661ec3a8] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:10177",
@@ -1633,7 +1633,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: b3718a37-1a9f-48df-89f7-8c42661ec3a8] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:10157",
@@ -1641,7 +1641,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: b3718a37-1a9f-48df-89f7-8c42661ec3a8] Took 20.82 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.82 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:10156",
@@ -1649,7 +1649,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: b3718a37-1a9f-48df-89f7-8c42661ec3a8] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -1685,7 +1685,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 25415e12-e0a9-4ee1-b5d2-0e6f0165b4f2] Took 19.84 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.84 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:14908",
@@ -1693,7 +1693,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 25415e12-e0a9-4ee1-b5d2-0e6f0165b4f2] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:14907",
@@ -1701,7 +1701,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 25415e12-e0a9-4ee1-b5d2-0e6f0165b4f2] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:14905",
@@ -1709,7 +1709,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 25415e12-e0a9-4ee1-b5d2-0e6f0165b4f2] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:14906",
@@ -1717,7 +1717,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 25415e12-e0a9-4ee1-b5d2-0e6f0165b4f2] Took 19.11 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.11 seconds to spawn the instance on the hypervisor."
       }
     ]
   },
@@ -1753,7 +1753,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 58b65234-5291-4d14-bc4c-e248ff1eeeee] Took 19.61 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.61 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:16389",
@@ -1761,7 +1761,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 58b65234-5291-4d14-bc4c-e248ff1eeeee] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:16390",
@@ -1769,7 +1769,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 58b65234-5291-4d14-bc4c-e248ff1eeeee] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:16387",
@@ -1777,7 +1777,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 58b65234-5291-4d14-bc4c-e248ff1eeeee] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:16388",
@@ -1785,7 +1785,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 58b65234-5291-4d14-bc4c-e248ff1eeeee] Took 18.87 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 18.87 seconds to spawn the instance on the hypervisor."
       }
     ]
   },
@@ -1821,7 +1821,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: aa47a63c-6ec2-40ff-a523-ed316c2f59b1] Took 20.39 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.39 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:13378",
@@ -1829,7 +1829,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: aa47a63c-6ec2-40ff-a523-ed316c2f59b1] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:13379",
@@ -1837,7 +1837,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: aa47a63c-6ec2-40ff-a523-ed316c2f59b1] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:13376",
@@ -1845,7 +1845,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: aa47a63c-6ec2-40ff-a523-ed316c2f59b1] Took 19.61 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.61 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:13375",
@@ -1853,7 +1853,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: aa47a63c-6ec2-40ff-a523-ed316c2f59b1] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -1889,7 +1889,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: b7ceef8b-1ee8-480d-92fe-fc6336a421e4] Took 20.77 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.77 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:13662",
@@ -1897,7 +1897,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: b7ceef8b-1ee8-480d-92fe-fc6336a421e4] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:13661",
@@ -1905,7 +1905,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: b7ceef8b-1ee8-480d-92fe-fc6336a421e4] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:13660",
@@ -1913,7 +1913,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: b7ceef8b-1ee8-480d-92fe-fc6336a421e4] Took 19.96 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.96 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:13659",
@@ -1921,7 +1921,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: b7ceef8b-1ee8-480d-92fe-fc6336a421e4] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -1957,7 +1957,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 0ab0fcd4-1a88-46f1-b007-e0e07b9399a3] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:9903",
@@ -1965,7 +1965,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 0ab0fcd4-1a88-46f1-b007-e0e07b9399a3] Deletion of /var/lib/nova/instances/0ab0fcd4-1a88-46f1-b007-e0e07b9399a3_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/0ab0fcd4-1a88-46f1-b007-e0e07b9399a3_del complete"
       },
       {
         "event_id": "openstack:abnormal:9902",
@@ -1973,7 +1973,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 0ab0fcd4-1a88-46f1-b007-e0e07b9399a3] Deleting instance files /var/lib/nova/instances/0ab0fcd4-1a88-46f1-b007-e0e07b9399a3_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/0ab0fcd4-1a88-46f1-b007-e0e07b9399a3_del"
       },
       {
         "event_id": "openstack:abnormal:9900",
@@ -1981,7 +1981,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 0ab0fcd4-1a88-46f1-b007-e0e07b9399a3] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:9898",
@@ -1989,7 +1989,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 0ab0fcd4-1a88-46f1-b007-e0e07b9399a3] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2025,7 +2025,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 58da1c37-c65a-4240-8ad8-9223470084f1] Took 1.01 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.01 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:11415",
@@ -2033,7 +2033,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 58da1c37-c65a-4240-8ad8-9223470084f1] Deletion of /var/lib/nova/instances/58da1c37-c65a-4240-8ad8-9223470084f1_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/58da1c37-c65a-4240-8ad8-9223470084f1_del complete"
       },
       {
         "event_id": "openstack:abnormal:11414",
@@ -2041,7 +2041,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 58da1c37-c65a-4240-8ad8-9223470084f1] Deleting instance files /var/lib/nova/instances/58da1c37-c65a-4240-8ad8-9223470084f1_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/58da1c37-c65a-4240-8ad8-9223470084f1_del"
       },
       {
         "event_id": "openstack:abnormal:11412",
@@ -2049,7 +2049,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 58da1c37-c65a-4240-8ad8-9223470084f1] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:11410",
@@ -2057,7 +2057,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 58da1c37-c65a-4240-8ad8-9223470084f1] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2093,7 +2093,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 96d9b9d1-5b9b-47f4-a693-f752a845c2db] Took 1.00 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.00 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:12836",
@@ -2101,7 +2101,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 96d9b9d1-5b9b-47f4-a693-f752a845c2db] Deletion of /var/lib/nova/instances/96d9b9d1-5b9b-47f4-a693-f752a845c2db_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/96d9b9d1-5b9b-47f4-a693-f752a845c2db_del complete"
       },
       {
         "event_id": "openstack:abnormal:12835",
@@ -2109,7 +2109,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 96d9b9d1-5b9b-47f4-a693-f752a845c2db] Deleting instance files /var/lib/nova/instances/96d9b9d1-5b9b-47f4-a693-f752a845c2db_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/96d9b9d1-5b9b-47f4-a693-f752a845c2db_del"
       },
       {
         "event_id": "openstack:abnormal:12833",
@@ -2117,7 +2117,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 96d9b9d1-5b9b-47f4-a693-f752a845c2db] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:12831",
@@ -2125,7 +2125,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 96d9b9d1-5b9b-47f4-a693-f752a845c2db] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2161,7 +2161,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: bdce6493-3038-467b-af24-871c889464dc] Took 1.02 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.02 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:13125",
@@ -2169,7 +2169,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: bdce6493-3038-467b-af24-871c889464dc] Deletion of /var/lib/nova/instances/bdce6493-3038-467b-af24-871c889464dc_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/bdce6493-3038-467b-af24-871c889464dc_del complete"
       },
       {
         "event_id": "openstack:abnormal:13124",
@@ -2177,7 +2177,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: bdce6493-3038-467b-af24-871c889464dc] Deleting instance files /var/lib/nova/instances/bdce6493-3038-467b-af24-871c889464dc_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/bdce6493-3038-467b-af24-871c889464dc_del"
       },
       {
         "event_id": "openstack:abnormal:13121",
@@ -2185,7 +2185,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: bdce6493-3038-467b-af24-871c889464dc] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:13120",
@@ -2193,7 +2193,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: bdce6493-3038-467b-af24-871c889464dc] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2229,7 +2229,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: ce6a597a-f627-437f-bb1f-dfd3170c1634] Took 1.04 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.04 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:14085",
@@ -2237,7 +2237,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: ce6a597a-f627-437f-bb1f-dfd3170c1634] Deletion of /var/lib/nova/instances/ce6a597a-f627-437f-bb1f-dfd3170c1634_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/ce6a597a-f627-437f-bb1f-dfd3170c1634_del complete"
       },
       {
         "event_id": "openstack:abnormal:14084",
@@ -2245,7 +2245,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: ce6a597a-f627-437f-bb1f-dfd3170c1634] Deleting instance files /var/lib/nova/instances/ce6a597a-f627-437f-bb1f-dfd3170c1634_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/ce6a597a-f627-437f-bb1f-dfd3170c1634_del"
       },
       {
         "event_id": "openstack:abnormal:14082",
@@ -2253,7 +2253,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: ce6a597a-f627-437f-bb1f-dfd3170c1634] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:14080",
@@ -2261,7 +2261,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: ce6a597a-f627-437f-bb1f-dfd3170c1634] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2297,7 +2297,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 5043956c-a09d-4431-8391-452ec5582ee0] Took 1.12 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 1.12 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:15288",
@@ -2305,7 +2305,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 5043956c-a09d-4431-8391-452ec5582ee0] Deletion of /var/lib/nova/instances/5043956c-a09d-4431-8391-452ec5582ee0_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/5043956c-a09d-4431-8391-452ec5582ee0_del complete"
       },
       {
         "event_id": "openstack:abnormal:15287",
@@ -2313,7 +2313,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 5043956c-a09d-4431-8391-452ec5582ee0] Deleting instance files /var/lib/nova/instances/5043956c-a09d-4431-8391-452ec5582ee0_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/5043956c-a09d-4431-8391-452ec5582ee0_del"
       },
       {
         "event_id": "openstack:abnormal:15285",
@@ -2321,7 +2321,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 5043956c-a09d-4431-8391-452ec5582ee0] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:15283",
@@ -2329,7 +2329,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 5043956c-a09d-4431-8391-452ec5582ee0] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2365,7 +2365,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T22",
         "level": "INFO",
-        "snippet": "[instance: 06bcdfd1-249b-46bb-9d5c-fb1553e4e341] Took 0.99 seconds to destroy the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 0.99 seconds to destroy the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:17438",
@@ -2373,7 +2373,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T21",
         "level": "INFO",
-        "snippet": "[instance: 06bcdfd1-249b-46bb-9d5c-fb1553e4e341] Deletion of /var/lib/nova/instances/06bcdfd1-249b-46bb-9d5c-fb1553e4e341_del complete"
+        "snippet": "[instance: <UUID>] Deletion of /var/lib/nova/instances/06bcdfd1-249b-46bb-9d5c-fb1553e4e341_del complete"
       },
       {
         "event_id": "openstack:abnormal:17437",
@@ -2381,7 +2381,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 06bcdfd1-249b-46bb-9d5c-fb1553e4e341] Deleting instance files /var/lib/nova/instances/06bcdfd1-249b-46bb-9d5c-fb1553e4e341_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/06bcdfd1-249b-46bb-9d5c-fb1553e4e341_del"
       },
       {
         "event_id": "openstack:abnormal:17435",
@@ -2389,7 +2389,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 06bcdfd1-249b-46bb-9d5c-fb1553e4e341] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:17432",
@@ -2397,7 +2397,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 06bcdfd1-249b-46bb-9d5c-fb1553e4e341] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       }
     ]
   },
@@ -2431,7 +2431,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 5b98ace2-4126-46c3-a43e-1e1d879f0a8f] Took 20.52 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.52 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:18427",
@@ -2439,7 +2439,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 5b98ace2-4126-46c3-a43e-1e1d879f0a8f] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:18426",
@@ -2447,7 +2447,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 5b98ace2-4126-46c3-a43e-1e1d879f0a8f] Took 19.74 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.74 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:18425",
@@ -2455,7 +2455,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 5b98ace2-4126-46c3-a43e-1e1d879f0a8f] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:18424",
@@ -2463,7 +2463,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 5b98ace2-4126-46c3-a43e-1e1d879f0a8f] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -2515,7 +2515,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T9",
         "level": "INFO",
-        "snippet": "image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): in use: on this node 1 local, 0 on other nodes sharing this instance storage"
+        "snippet": "image <UUID> at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): in use: on this node 1 local, 0 on other nodes sharing this instance storage"
       },
       {
         "event_id": "openstack:abnormal:10987",
@@ -2523,7 +2523,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T8",
         "level": "INFO",
-        "snippet": "image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): checking"
+        "snippet": "image <UUID> at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): checking"
       },
       {
         "event_id": "openstack:abnormal:10951",
@@ -2567,7 +2567,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 9a1d8c51-be5d-4a87-b59b-0be0262ec487] Took 20.15 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.15 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:10725",
@@ -2575,7 +2575,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 9a1d8c51-be5d-4a87-b59b-0be0262ec487] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:10724",
@@ -2583,7 +2583,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 9a1d8c51-be5d-4a87-b59b-0be0262ec487] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:10723",
@@ -2591,7 +2591,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 9a1d8c51-be5d-4a87-b59b-0be0262ec487] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:10722",
@@ -2599,7 +2599,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: 9a1d8c51-be5d-4a87-b59b-0be0262ec487] Took 19.30 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.30 seconds to spawn the instance on the hypervisor."
       }
     ]
   },
@@ -2635,7 +2635,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 2f2fbbd9-db59-48c9-9119-91edfffd04c0] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:11677",
@@ -2643,7 +2643,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 2f2fbbd9-db59-48c9-9119-91edfffd04c0] Took 20.22 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.22 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:11676",
@@ -2651,7 +2651,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 2f2fbbd9-db59-48c9-9119-91edfffd04c0] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:11675",
@@ -2659,7 +2659,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 2f2fbbd9-db59-48c9-9119-91edfffd04c0] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:11673",
@@ -2667,7 +2667,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: 2f2fbbd9-db59-48c9-9119-91edfffd04c0] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -2703,7 +2703,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: d7c7b763-9427-47d2-ace3-08035a001514] Deleting instance files /var/lib/nova/instances/d7c7b763-9427-47d2-ace3-08035a001514_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/d7c7b763-9427-47d2-ace3-08035a001514_del"
       },
       {
         "event_id": "openstack:abnormal:11886",
@@ -2711,7 +2711,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: d7c7b763-9427-47d2-ace3-08035a001514] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:11884",
@@ -2719,7 +2719,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: d7c7b763-9427-47d2-ace3-08035a001514] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:11868",
@@ -2727,7 +2727,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: d7c7b763-9427-47d2-ace3-08035a001514] Took 20.00 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 20.00 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:11867",
@@ -2735,7 +2735,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: d7c7b763-9427-47d2-ace3-08035a001514] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -2771,7 +2771,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: f49bf478-6840-49bc-9d59-80cb8066e190] Took 21.18 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 21.18 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:12456",
@@ -2779,7 +2779,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: f49bf478-6840-49bc-9d59-80cb8066e190] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:12455",
@@ -2787,7 +2787,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: f49bf478-6840-49bc-9d59-80cb8066e190] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:12453",
@@ -2795,7 +2795,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: f49bf478-6840-49bc-9d59-80cb8066e190] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:12454",
@@ -2803,7 +2803,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: f49bf478-6840-49bc-9d59-80cb8066e190] Took 20.41 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 20.41 seconds to spawn the instance on the hypervisor."
       }
     ]
   },
@@ -2839,7 +2839,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: 8e7e780d-6e6f-4344-96e8-06baf256211d] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:12708",
@@ -2847,7 +2847,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T6",
         "level": "INFO",
-        "snippet": "[instance: 8e7e780d-6e6f-4344-96e8-06baf256211d] VM Paused (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Paused (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:12707",
@@ -2855,7 +2855,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T5",
         "level": "INFO",
-        "snippet": "[instance: 8e7e780d-6e6f-4344-96e8-06baf256211d] VM Started (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Started (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:12663",
@@ -2863,7 +2863,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 9a99a4d5-4276-47ae-be46-04130b669f84] Deleting instance files /var/lib/nova/instances/9a99a4d5-4276-47ae-be46-04130b669f84_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/9a99a4d5-4276-47ae-be46-04130b669f84_del"
       },
       {
         "event_id": "openstack:abnormal:12658",
@@ -2871,7 +2871,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 9a99a4d5-4276-47ae-be46-04130b669f84] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -2907,7 +2907,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 67b8547d-ec40-4a9f-a264-5dcb7af6de7e] Deleting instance files /var/lib/nova/instances/67b8547d-ec40-4a9f-a264-5dcb7af6de7e_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/67b8547d-ec40-4a9f-a264-5dcb7af6de7e_del"
       },
       {
         "event_id": "openstack:abnormal:14365",
@@ -2915,7 +2915,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 67b8547d-ec40-4a9f-a264-5dcb7af6de7e] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:14364",
@@ -2923,7 +2923,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: 67b8547d-ec40-4a9f-a264-5dcb7af6de7e] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:14347",
@@ -2931,7 +2931,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: 67b8547d-ec40-4a9f-a264-5dcb7af6de7e] Took 19.65 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.65 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:14344",
@@ -2939,7 +2939,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: 67b8547d-ec40-4a9f-a264-5dcb7af6de7e] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -2975,7 +2975,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: f1d7ad04-445d-4973-a194-3526ca488c25] Deleting instance files /var/lib/nova/instances/f1d7ad04-445d-4973-a194-3526ca488c25_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/f1d7ad04-445d-4973-a194-3526ca488c25_del"
       },
       {
         "event_id": "openstack:abnormal:15852",
@@ -2983,7 +2983,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: f1d7ad04-445d-4973-a194-3526ca488c25] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:15850",
@@ -2991,7 +2991,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: f1d7ad04-445d-4973-a194-3526ca488c25] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:15828",
@@ -2999,7 +2999,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: f1d7ad04-445d-4973-a194-3526ca488c25] Took 21.08 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 21.08 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:15826",
@@ -3007,7 +3007,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: f1d7ad04-445d-4973-a194-3526ca488c25] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       }
     ]
   },
@@ -3043,7 +3043,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: a6120e7c-91ef-4124-8117-11945990ff6a] Took 21.17 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 21.17 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:16098",
@@ -3051,7 +3051,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: a6120e7c-91ef-4124-8117-11945990ff6a] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:16097",
@@ -3059,7 +3059,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: a6120e7c-91ef-4124-8117-11945990ff6a] Took 20.37 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 20.37 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:16096",
@@ -3067,7 +3067,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: a6120e7c-91ef-4124-8117-11945990ff6a] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:16095",
@@ -3075,7 +3075,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: a6120e7c-91ef-4124-8117-11945990ff6a] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -3111,7 +3111,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: d7d68893-c44f-4e7c-8d4b-0e7801d62776] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:16916",
@@ -3119,7 +3119,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T6",
         "level": "INFO",
-        "snippet": "[instance: d7d68893-c44f-4e7c-8d4b-0e7801d62776] VM Paused (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Paused (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:16915",
@@ -3127,7 +3127,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T5",
         "level": "INFO",
-        "snippet": "[instance: d7d68893-c44f-4e7c-8d4b-0e7801d62776] VM Started (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Started (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:16861",
@@ -3135,7 +3135,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: 6bdd55a4-bfe0-45b8-86c2-3af3e994e240] Deleting instance files /var/lib/nova/instances/6bdd55a4-bfe0-45b8-86c2-3af3e994e240_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/6bdd55a4-bfe0-45b8-86c2-3af3e994e240_del"
       },
       {
         "event_id": "openstack:abnormal:16859",
@@ -3143,7 +3143,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: 6bdd55a4-bfe0-45b8-86c2-3af3e994e240] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       }
     ]
   },
@@ -3179,7 +3179,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T20",
         "level": "INFO",
-        "snippet": "[instance: faa8166b-cfbd-4b24-a694-1179d0b04302] Deleting instance files /var/lib/nova/instances/faa8166b-cfbd-4b24-a694-1179d0b04302_del"
+        "snippet": "[instance: <UUID>] Deleting instance files /var/lib/nova/instances/faa8166b-cfbd-4b24-a694-1179d0b04302_del"
       },
       {
         "event_id": "openstack:abnormal:17720",
@@ -3187,7 +3187,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T19",
         "level": "INFO",
-        "snippet": "[instance: faa8166b-cfbd-4b24-a694-1179d0b04302] Instance destroyed successfully."
+        "snippet": "[instance: <UUID>] Instance destroyed successfully."
       },
       {
         "event_id": "openstack:abnormal:17718",
@@ -3195,7 +3195,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T18",
         "level": "INFO",
-        "snippet": "[instance: faa8166b-cfbd-4b24-a694-1179d0b04302] Terminating instance"
+        "snippet": "[instance: <UUID>] Terminating instance"
       },
       {
         "event_id": "openstack:abnormal:17698",
@@ -3203,7 +3203,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: faa8166b-cfbd-4b24-a694-1179d0b04302] Took 21.21 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 21.21 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:17697",
@@ -3211,7 +3211,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: faa8166b-cfbd-4b24-a694-1179d0b04302] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       }
     ]
   },
@@ -3247,7 +3247,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: e3607331-6b83-4b6c-b406-a3cc471cc461] Took 19.87 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.87 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:17982",
@@ -3255,7 +3255,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: e3607331-6b83-4b6c-b406-a3cc471cc461] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:17981",
@@ -3263,7 +3263,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: e3607331-6b83-4b6c-b406-a3cc471cc461] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:17980",
@@ -3271,7 +3271,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: e3607331-6b83-4b6c-b406-a3cc471cc461] Took 18.98 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 18.98 seconds to spawn the instance on the hypervisor."
       },
       {
         "event_id": "openstack:abnormal:17979",
@@ -3279,7 +3279,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: e3607331-6b83-4b6c-b406-a3cc471cc461] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       }
     ]
   },
@@ -3315,7 +3315,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T16",
         "level": "INFO",
-        "snippet": "[instance: a1bd5ca3-5be7-49aa-baea-066d58fd97ac] Took 19.98 seconds to build instance."
+        "snippet": "[instance: <UUID>] Took 19.98 seconds to build instance."
       },
       {
         "event_id": "openstack:abnormal:18265",
@@ -3323,7 +3323,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T13",
         "level": "INFO",
-        "snippet": "[instance: a1bd5ca3-5be7-49aa-baea-066d58fd97ac] VM Resumed (Lifecycle Event)"
+        "snippet": "[instance: <UUID>] VM Resumed (Lifecycle Event)"
       },
       {
         "event_id": "openstack:abnormal:18264",
@@ -3331,7 +3331,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T7",
         "level": "INFO",
-        "snippet": "[instance: a1bd5ca3-5be7-49aa-baea-066d58fd97ac] During sync_power_state the instance has a pending task (spawning). Skip."
+        "snippet": "[instance: <UUID>] During sync_power_state the instance has a pending task (spawning). Skip."
       },
       {
         "event_id": "openstack:abnormal:18262",
@@ -3339,7 +3339,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T14",
         "level": "INFO",
-        "snippet": "[instance: a1bd5ca3-5be7-49aa-baea-066d58fd97ac] Instance spawned successfully."
+        "snippet": "[instance: <UUID>] Instance spawned successfully."
       },
       {
         "event_id": "openstack:abnormal:18263",
@@ -3347,7 +3347,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T15",
         "level": "INFO",
-        "snippet": "[instance: a1bd5ca3-5be7-49aa-baea-066d58fd97ac] Took 19.20 seconds to spawn the instance on the hypervisor."
+        "snippet": "[instance: <UUID>] Took 19.20 seconds to spawn the instance on the hypervisor."
       }
     ]
   },
@@ -3382,7 +3382,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T2",
         "level": "INFO",
-        "snippet": "[instance: 23b5dddf-28d1-40c6-90a7-719b92092fd7] Creating image"
+        "snippet": "[instance: <UUID>] Creating image"
       },
       {
         "event_id": "openstack:abnormal:15692",
@@ -3390,7 +3390,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T35",
         "level": "INFO",
-        "snippet": "[instance: 23b5dddf-28d1-40c6-90a7-719b92092fd7] Claim successful"
+        "snippet": "[instance: <UUID>] Claim successful"
       },
       {
         "event_id": "openstack:abnormal:15690",
@@ -3398,7 +3398,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T33",
         "level": "INFO",
-        "snippet": "[instance: 23b5dddf-28d1-40c6-90a7-719b92092fd7] Total vcpu: 16 VCPU, used: 0.00 VCPU"
+        "snippet": "[instance: <UUID>] Total vcpu: 16 VCPU, used: 0.00 VCPU"
       },
       {
         "event_id": "openstack:abnormal:15691",
@@ -3406,7 +3406,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T34",
         "level": "INFO",
-        "snippet": "[instance: 23b5dddf-28d1-40c6-90a7-719b92092fd7] vcpu limit not specified, defaulting to unlimited"
+        "snippet": "[instance: <UUID>] vcpu limit not specified, defaulting to unlimited"
       },
       {
         "event_id": "openstack:abnormal:15688",
@@ -3414,7 +3414,7 @@
         "component": "nova-compute",
         "template_id": "openstack_T31",
         "level": "INFO",
-        "snippet": "[instance: 23b5dddf-28d1-40c6-90a7-719b92092fd7] Total disk: 15 GB, used: 0.00 GB"
+        "snippet": "[instance: <UUID>] Total disk: 15 GB, used: 0.00 GB"
       }
     ]
   }

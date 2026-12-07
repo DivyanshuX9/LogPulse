@@ -7,6 +7,7 @@ import type {
   SingleArtifacts,
   Source,
 } from "./types";
+import { redactDeep, redactText } from "../lib/redact";
 
 /**
  * Two data modes:
@@ -44,7 +45,7 @@ async function getJson<T>(url: string, artifact: string): Promise<T> {
   if (!res.ok) throw new Error(`${artifact}: HTTP ${res.status}`);
   const type = res.headers.get("content-type") ?? "";
   if (!type.includes("json")) throw new NotAvailableError(artifact); // Vite serves index.html for missing demo files
-  return (await res.json()) as T;
+  return redactDeep((await res.json()) as T);
 }
 
 function demoUrl(scope: Scope, file: string) {
@@ -72,7 +73,7 @@ export async function getReport(scope: Scope): Promise<string> {
   }
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || type.includes("text/html")) throw new NotAvailableError("report");
-  return res.text();
+  return redactText(await res.text());
 }
 
 export function reportDownloadUrl(scope: Scope): string {
@@ -103,7 +104,7 @@ async function post<T>(url: string, body: unknown, artifact: string): Promise<T>
   }
   if (res.status === 404 || res.status === 501) throw new NotAvailableError(artifact);
   if (!res.ok) throw new Error(`${artifact}: HTTP ${res.status} ${await res.text()}`);
-  return (await res.json()) as T;
+  return redactDeep((await res.json()) as T);
 }
 
 export function runPipeline(scope: Scope, start?: string, end?: string): Promise<RunSummary> {

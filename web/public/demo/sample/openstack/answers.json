@@ -83,7 +83,7 @@
   },
   {
     "question": "Which alerts were false alarms?",
-    "answer": "The Skeptic dismissed 25 of 51 alerts. nova-compute sequence surprise 1.50 vs threshold 0.66 (score=9.2) at 21:27: Similar occurrence(s) of template openstack_T5, openstack_T6 happened 82 time(s) in the training period and never preceded an incident within 10 min \u2192 historically benign [openstack:abnormal:14626]. nova-compute sequence surprise 1.30 vs threshold 0.66 (score=7.9) at 21:34: Similar event templates occurred 83 times historically without preceding an incident. [openstack:abnormal:15574]. nova-compute sequence surprise 1.19 vs threshold 0.66 (score=7.2) at 21:29: Identical log templates occurred 82 times previously without preceding any incidents. [openstack:abnormal:14909].",
+    "answer": "The Skeptic dismissed 25 of 51 alerts. nova-compute sequence surprise 1.50 vs threshold 0.66 (score=9.2) at 21:27: Similar occurrence(s) of template openstack_T5, openstack_T6 happened 82 time(s) in the training period and never preceded an incident within 10 min \u2192 historically benign [openstack:abnormal:14626]. nova-compute sequence surprise 1.30 vs threshold 0.66 (score=7.9) at 21:34: Similar occurrence(s) of template openstack_T13, openstack_T14 happened 83 time(s) in the training period and never preceded an incident within 10 min \u2192 historically benign [openstack:abnormal:15574]. nova-compute sequence surprise 1.19 vs threshold 0.66 (score=7.2) at 21:29: Similar occurrence(s) of template openstack_T5, openstack_T6 happened 82 time(s) in the training period and never preceded an incident within 10 min \u2192 historically benign [openstack:abnormal:14909].",
     "agents_consulted": [
       "skeptic"
     ],

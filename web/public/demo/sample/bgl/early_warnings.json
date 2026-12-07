@@ -24,7 +24,7 @@
         "component": "R26",
         "template_id": "bgl_T80",
         "level": "FATAL",
-        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:47959: Link has been severed"
+        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <IP>:47959: Link has been severed"
       },
       {
         "event_id": "bgl:4240556",
@@ -61,7 +61,7 @@
         "component": "R15",
         "template_id": "bgl_T86",
         "level": "FATAL",
-        "snippet": "ciod: Error reading message prefix on CioStream socket to 172.16.96.116:43351, Connection reset by peer"
+        "snippet": "ciod: Error reading message prefix on CioStream socket to <IP>:43351, Connection reset by peer"
       },
       {
         "event_id": "bgl:4270064",
@@ -90,7 +90,7 @@
         "component": "R25",
         "template_id": "bgl_T80",
         "level": "FATAL",
-        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:43639: Link has been severed"
+        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <IP>:43639: Link has been severed"
       },
       {
         "event_id": "bgl:4238845",
@@ -98,7 +98,7 @@
         "component": "R43",
         "template_id": "bgl_T80",
         "level": "FATAL",
-        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:44139: Link has been severed"
+        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <IP>:44139: Link has been severed"
       },
       {
         "event_id": "bgl:4238965",
@@ -106,7 +106,7 @@
         "component": "R54",
         "template_id": "bgl_T80",
         "level": "FATAL",
-        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:43977: Link has been severed"
+        "snippet": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <IP>:43977: Link has been severed"
       }
     ]
   }
