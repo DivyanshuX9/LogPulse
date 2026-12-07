@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_val
 
 from logpulse.agents.advisor import tools
 from logpulse.agents.advisor.qa import answer_question
+from logpulse.agents.advisor.report import build_report
 from logpulse.config import output_path
 from logpulse.contracts import (
     AdvisorAnswer, Anomaly, ComponentHealth, CorrelatedIncident, DemoScenario, EarlyWarning,
@@ -168,8 +169,8 @@ def report(dataset: Dataset, source: Source = "sample", download: bool = False) 
     path = output_path(dataset, source, "report.md")
     try:
         markdown = path.read_text(encoding="utf-8")
-    except FileNotFoundError as exc:
-        raise HTTPException(404, "Report has not been generated.") from exc
+    except FileNotFoundError:
+        markdown = build_report(dataset, source)
     headers = {}
     if download:
         headers["Content-Disposition"] = f"attachment; filename=logpulse_{dataset}_{source}_report.md"

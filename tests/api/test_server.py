@@ -51,7 +51,9 @@ def test_saved_prediction_and_health_summary(api):
 
 def test_report_download_and_cors(api):
     client, path = api
-    assert client.get("/api/openstack/report").status_code == 404
+    generated = client.get("/api/openstack/report")
+    assert generated.status_code == 200
+    assert generated.text.startswith("# LogPulse report")
     report = path("openstack", "sample", "report.md")
     report.parent.mkdir(parents=True)
     report.write_text("# LogPulse", encoding="utf-8")
