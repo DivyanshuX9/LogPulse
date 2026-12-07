@@ -11,7 +11,7 @@ PROCESSED_DIR = DATA_DIR / "processed"
 OUTPUT_DIR = Path(os.environ.get("LOGPULSE_OUTPUT_DIR", ROOT_DIR / "outputs"))
 
 DATASETS = ("bgl", "openstack")
-SOURCES = ("sample", "full")          # sample = Loghub 2k files, full = complete dataset
+SOURCES = ("sample", "full")          # sample = contiguous slice: BGL week 2005-11-21..28 + openstack_abnormal.log
 DEFAULT_SOURCE = os.environ.get("LOGPULSE_SOURCE", "sample")
 
 # Metric window per dataset (pandas offset alias)
