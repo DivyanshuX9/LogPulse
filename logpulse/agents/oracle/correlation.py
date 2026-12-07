@@ -1,19 +1,136 @@
 """Cross-service and cross-component correlation for the Oracle agent (Person 3).
 
-Day 1 (Phase 8 groundwork):
+* :func:`group_into_incidents`: groups confirmed anomalies across components into
+  ``CorrelatedIncident`` bursts bounded by ``gap_minutes`` and a 6-hour duration cap.
 * :func:`trace_requests`: builds service-to-service ``CorrelationEdge`` hops from shared
   ``request_id`` or ``instance_id`` identifiers (OpenStack request tracing).
-
-Day 2 adds ``group_into_incidents`` and ``build_correlation_graph`` (lagged cross-correlation).
 """
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from logpulse.contracts import CorrelationEdge
+from logpulse.config import INCIDENT_GAP
+from logpulse.contracts import Anomaly, CorrelatedIncident, CorrelationEdge
+
+MAX_INCIDENT_DURATION = timedelta(hours=6)
+
+
+def _utc_dt(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _resolve_gap_timedelta(gap_minutes: Optional[int], dataset: str) -> timedelta:
+    if gap_minutes is not None:
+        return timedelta(minutes=float(gap_minutes))
+    raw = INCIDENT_GAP.get(dataset, "10min")
+    if isinstance(raw, (int, float)):
+        return timedelta(minutes=float(raw))
+    return pd.Timedelta(raw).to_pytimedelta()
+
+
+def group_into_incidents(
+    confirmed: list[Anomaly],
+    gap_minutes: Optional[int] = None,
+    dataset: Optional[str] = None,
+) -> list[CorrelatedIncident]:
+    """Group confirmed anomalies across components into time-contiguous ``CorrelatedIncident``s.
+
+    Rules (person3_plan_day2.md Phase 2):
+    - Default ``gap_minutes`` comes from ``INCIDENT_GAP[dataset]`` (``bgl``: 10, ``openstack``: 5).
+    - Sort by ``window_start``; start a new group when the next anomaly begins strictly more
+      than ``gap_minutes`` after the current group's ``end``, OR when adding the anomaly would
+      cause the group's span (``end - start``) to exceed 6 hours.
+    - Cross-component on purpose so failures propagating across racks or services stay unified.
+    - ``components`` are ordered by first appearance; ``incident_id`` has the form
+      ``inc:{dataset}:{start:%Y%m%dT%H%M}:{n}`` with ``n = 0, 1, ...`` per start minute.
+    """
+    if not confirmed:
+        return []
+
+    ds = dataset if dataset is not None else confirmed[0].dataset
+    gap_td = _resolve_gap_timedelta(gap_minutes, ds)
+
+    # Deduplicate by anomaly_id while normalizing timestamps and sorting deterministically
+    unique_by_id: dict[str, Anomaly] = {}
+    for anom in confirmed:
+        unique_by_id.setdefault(anom.anomaly_id, anom)
+
+    ordered = sorted(
+        unique_by_id.values(),
+        key=lambda a: (
+            _utc_dt(a.window_start),
+            _utc_dt(a.window_end),
+            a.component,
+            a.anomaly_id,
+        ),
+    )
+
+    groups: list[list[Anomaly]] = []
+    cur_group: list[Anomaly] = []
+    cur_start: Optional[datetime] = None
+    cur_end: Optional[datetime] = None
+
+    for anom in ordered:
+        a_start = _utc_dt(anom.window_start)
+        a_end = max(a_start, _utc_dt(anom.window_end))
+
+        if not cur_group or cur_start is None or cur_end is None:
+            cur_group = [anom]
+            cur_start = a_start
+            cur_end = a_end
+            continue
+
+        prospective_end = max(cur_end, a_end)
+        exceeds_gap = (a_start - cur_end) > gap_td
+        exceeds_cap = (prospective_end - cur_start) > MAX_INCIDENT_DURATION
+
+        if exceeds_gap or exceeds_cap:
+            groups.append(cur_group)
+            cur_group = [anom]
+            cur_start = a_start
+            cur_end = a_end
+        else:
+            cur_group.append(anom)
+            cur_end = prospective_end
+
+    if cur_group:
+        groups.append(cur_group)
+
+    minute_counts: dict[str, int] = defaultdict(int)
+    incidents: list[CorrelatedIncident] = []
+    for grp in groups:
+        g_start = min(_utc_dt(a.window_start) for a in grp)
+        g_end = max(max(_utc_dt(a.window_start), _utc_dt(a.window_end)) for a in grp)
+        minute_key = f"{g_start:%Y%m%dT%H%M}"
+        seq_n = minute_counts[minute_key]
+        minute_counts[minute_key] += 1
+
+        inc_id = f"inc:{ds}:{minute_key}:{seq_n}"
+        components = list(dict.fromkeys(a.component for a in grp))
+        anomaly_ids = [a.anomaly_id for a in grp]
+
+        incidents.append(
+            CorrelatedIncident(
+                incident_id=inc_id,
+                dataset=ds,
+                start=g_start,
+                end=g_end,
+                components=components,
+                anomaly_ids=anomaly_ids,
+                edges=[],
+                root_causes=[],
+                timeline=[],
+            )
+        )
+
+    return incidents
 
 
 def trace_requests(
