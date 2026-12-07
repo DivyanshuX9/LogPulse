@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from typing import Literal, Optional
 
 import pandas as pd
+import numpy as np
 from pydantic import BaseModel, Field
 
 from logpulse import config
@@ -221,26 +222,22 @@ def _get_or_build_ttf_model(dataset: str, source: str, as_of: datetime) -> tuple
     return ttf_model, baseline, metrics_win
 
 
-def predict_failures(
+def _predict_failures_core(
     dataset: str,
     source: str,
-    as_of: datetime,
+    as_of_utc: datetime,
     confirmed: list[Anomaly],
-    incidents: list[CorrelatedIncident] | None = None,
-    *,
+    incidents: list[CorrelatedIncident] | None,
+    recent_events: pd.DataFrame,
+    metrics_win: pd.DataFrame,
+    patterns: list[FailurePattern],
+    pattern_by_id: dict[str, FailurePattern],
+    warnings: list[EarlyWarning],
+    ttf_model: TTFModel,
+    baseline: Baseline,
     min_risk: float = 0.2,
     max_predictions: int = 10,
 ) -> list[Prediction]:
-    """Predict component failures at ``as_of`` with risk score, conformal TTF range, and evidence."""
-    as_of_utc = _to_utc_datetime(as_of)
-    lookback = LOOKBACK_MINUTES[dataset]
-    win_start = as_of_utc - timedelta(minutes=lookback)
-
-    recent_events = store.load_events(dataset, source, start=win_start, end=as_of_utc)
-    patterns = load_patterns(dataset, source)
-    pattern_by_id: dict[str, FailurePattern] = {p.pattern_id: p for p in patterns}
-    warnings = load_models(output_path(dataset, source, "early_warnings.json"), EarlyWarning)
-
     matches = match_patterns(recent_events, patterns)
     match_map: dict[str, tuple[PatternMatch, list[str]]] = {
         comp: (pm, eids) for comp, pm, eids in matches
@@ -254,10 +251,9 @@ def predict_failures(
     if not candidate_components:
         return []
 
-    ttf_model, baseline, metrics_win = _get_or_build_ttf_model(dataset, source, as_of_utc)
     interval_conf = round(1.0 - float(ttf_model.alpha), 4)
-
     predictions: list[Prediction] = []
+
     for comp in sorted(candidate_components):
         comp_confirmed = [a for a in confirmed if a.component == comp]
         match, matched_eids = match_map.get(comp, (None, []))
@@ -322,6 +318,48 @@ def predict_failures(
 
     predictions.sort(key=lambda p: (-p.risk_score, p.component))
     return predictions[:max_predictions]
+
+
+def predict_failures(
+    dataset: str,
+    source: str,
+    as_of: datetime,
+    confirmed: list[Anomaly],
+    incidents: list[CorrelatedIncident] | None = None,
+    *,
+    min_risk: float = 0.2,
+    max_predictions: int = 10,
+) -> list[Prediction]:
+    """Predict component failures at ``as_of`` with risk score, conformal TTF range, and evidence."""
+    as_of_utc = _to_utc_datetime(as_of)
+    lookback = LOOKBACK_MINUTES[dataset]
+    win_start = as_of_utc - timedelta(minutes=lookback)
+
+    recent_events = store.load_events(dataset, source, start=win_start, end=as_of_utc)
+    patterns = load_patterns(dataset, source)
+    pattern_by_id: dict[str, FailurePattern] = {p.pattern_id: p for p in patterns}
+    warnings = load_models(output_path(dataset, source, "early_warnings.json"), EarlyWarning)
+
+    if not confirmed and recent_events.empty and not incidents:
+        return []
+
+    ttf_model, baseline, metrics_win = _get_or_build_ttf_model(dataset, source, as_of_utc)
+    return _predict_failures_core(
+        dataset=dataset,
+        source=source,
+        as_of_utc=as_of_utc,
+        confirmed=confirmed,
+        incidents=incidents,
+        recent_events=recent_events,
+        metrics_win=metrics_win,
+        patterns=patterns,
+        pattern_by_id=pattern_by_id,
+        warnings=warnings,
+        ttf_model=ttf_model,
+        baseline=baseline,
+        min_risk=min_risk,
+        max_predictions=max_predictions,
+    )
 
 
 def component_health(
@@ -427,13 +465,210 @@ def component_health(
     return tiles
 
 
+def backtest(
+    dataset: str,
+    source: str,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    step: str = "15min",
+    chunk: str = "1D",
+    *,
+    min_risk: float = 0.2,
+) -> list[Prediction]:
+    """Run Sentinel -> Skeptic (LLM off) per chunk, then replay predict_failures every ``step``."""
+    import gc
+
+    from logpulse.agents.sentinel.agent import sentinel_scan
+    from logpulse.agents.skeptic.agent import skeptic_review
+    from logpulse.agents.skeptic.trial import build_trial_context
+
+    split = store.load_split(dataset, source)
+    start_utc = _to_utc_datetime(start or split["train_end"])
+    end_utc = _to_utc_datetime(end or split["end"])
+
+    lookback = LOOKBACK_MINUTES[dataset]
+    lookback_td = timedelta(minutes=lookback)
+    lookback_ns = int(lookback * 60 * 1_000_000_000)
+
+    chunk_td = pd.Timedelta(chunk)
+    step_td = pd.Timedelta(step)
+
+    metrics_all = store.load_metrics(dataset, source, start=start_utc - lookback_td, end=end_utc)
+    m_ts_ns_all = (
+        pd.to_datetime(metrics_all["window_start"], utc=True).astype("int64").to_numpy()
+        if not metrics_all.empty
+        else np.empty(0, dtype=np.int64)
+    )
+
+    # 1. Build TrialContext once (using lean columns on huge datasets) and run Sentinel + Skeptic per chunk
+    from logpulse.agents.skeptic.checks import build_benign_templates
+    from logpulse.agents.skeptic.scoring import load_weights
+    from logpulse.agents.skeptic.trial import TrialContext
+    from logpulse.config import processed_path
+
+    events_pq = processed_path(dataset, source, "events.parquet")
+    if events_pq.exists() and events_pq.stat().st_size > 50 * 1024 * 1024:
+        store.clear_cache()
+        split_obj = store.load_split(dataset, source)
+        t_end_ts = pd.Timestamp(_to_utc_datetime(split_obj["train_end"]))
+        m_lean = store.load_metrics(dataset, source)
+        for col in ("is_alert", "alert_type", "alert_count"):
+            if col in m_lean.columns:
+                m_lean = m_lean.drop(columns=[col])
+        t_lean = store.load_templates(dataset, source)
+        inc_lean = store.load_incidents(dataset, source)
+        if not inc_lean.empty and "start_ts" in inc_lean.columns:
+            inc_lean = inc_lean.loc[pd.to_datetime(inc_lean["start_ts"], utc=True) < t_end_ts].copy()
+        if "alert_count" in inc_lean.columns:
+            inc_lean = inc_lean.drop(columns=["alert_count"])
+        ev_lean = pd.read_parquet(
+            events_pq,
+            columns=["timestamp", "template_id", "component"],
+            filters=[("timestamp", "<", t_end_ts)],
+        )
+        benign_ids = build_benign_templates(
+            ev_lean,
+            t_lean,
+            inc_lean,
+            lookback,
+            save_path=output_path(dataset, source, "benign_templates.json"),
+            train_end=t_end_ts,
+        )
+        trial_ctx = TrialContext(
+            metrics=m_lean,
+            templates=t_lean,
+            incidents_train=inc_lean,
+            all_anomalies=[],
+            benign_templates=set(benign_ids),
+            lookback_minutes=lookback,
+            train_end=t_end_ts,
+            events_train=ev_lean,
+            weights=load_weights(),
+        )
+    else:
+        trial_ctx = build_trial_context(dataset, source, [])
+
+    confirmed_all: list[Anomaly] = []
+
+    cur = pd.Timestamp(start_utc)
+    end_ts = pd.Timestamp(end_utc)
+    while cur < end_ts:
+        nxt = min(cur + chunk_td, end_ts)
+        c_lo_ns = int(cur.value)
+        c_hi_ns = int(nxt.value)
+        has_m = len(m_ts_ns_all) > 0 and (
+            m_ts_ns_all.searchsorted(c_hi_ns, side="left") > m_ts_ns_all.searchsorted(c_lo_ns, side="left")
+        )
+        if has_m or dataset == "openstack":
+            chunk_anoms = sentinel_scan(dataset, source, start=cur.to_pydatetime(), end=nxt.to_pydatetime())
+            if chunk_anoms:
+                trial_ctx.all_anomalies = chunk_anoms
+                trials = skeptic_review(chunk_anoms, dataset, source, use_llm=False, ctx=trial_ctx)
+                confirmed_ids = {t.anomaly_id for t in trials if t.verdict == Verdict.CONFIRMED}
+                confirmed_all.extend(a for a in chunk_anoms if a.anomaly_id in confirmed_ids)
+        cur = nxt
+
+    del trial_ctx
+    gc.collect()
+
+    confirmed_all.sort(key=lambda a: _to_utc_datetime(a.window_start))
+    conf_ts_ns = np.array(
+        [int(pd.Timestamp(_to_utc_datetime(a.window_start)).value) for a in confirmed_all],
+        dtype=np.int64,
+    )
+
+    patterns = load_patterns(dataset, source)
+    pattern_by_id: dict[str, FailurePattern] = {p.pattern_id: p for p in patterns}
+    warnings = load_models(output_path(dataset, source, "early_warnings.json"), EarlyWarning)
+    ttf_model, baseline, _ = _get_or_build_ttf_model(dataset, source, start_utc)
+
+    # Filter events to pattern templates once for ultra-fast matching across replay steps
+    pat_vocab = {t for p in patterns for t in p.steps}
+    events_all = store.load_events(dataset, source, start=start_utc - lookback_td, end=end_utc)
+    if not events_all.empty and pat_vocab:
+        ev_pat = events_all.loc[events_all["template_id"].astype(str).isin(pat_vocab)].copy()
+        ev_pat["timestamp"] = pd.to_datetime(ev_pat["timestamp"], utc=True)
+        ev_pat = ev_pat.sort_values("timestamp")
+        ev_pat_ts_ns = ev_pat["timestamp"].astype("int64").to_numpy()
+    else:
+        ev_pat = events_all.iloc[0:0]
+        ev_pat_ts_ns = np.empty(0, dtype=np.int64)
+    del events_all
+    gc.collect()
+
+    if not metrics_all.empty:
+        m_sorted = metrics_all.copy()
+        m_sorted["window_start"] = pd.to_datetime(m_sorted["window_start"], utc=True)
+        m_sorted = m_sorted.sort_values("window_start")
+        m_sorted_ts_ns = m_sorted["window_start"].astype("int64").to_numpy()
+    else:
+        m_sorted = metrics_all
+        m_sorted_ts_ns = np.empty(0, dtype=np.int64)
+
+    all_predictions: list[Prediction] = []
+    as_of_ts = pd.Timestamp(start_utc)
+    while as_of_ts <= end_ts:
+        hi_ns = int(as_of_ts.value)
+        lo_ns = hi_ns - lookback_ns
+
+        c_lo = int(conf_ts_ns.searchsorted(lo_ns, side="left"))
+        c_hi = int(conf_ts_ns.searchsorted(hi_ns, side="right"))
+        e_lo = int(ev_pat_ts_ns.searchsorted(lo_ns, side="left"))
+        e_hi = int(ev_pat_ts_ns.searchsorted(hi_ns, side="left"))
+
+        if c_hi > c_lo or e_hi > e_lo:
+            confirmed_up_to = confirmed_all[c_lo:c_hi]
+            recent_ev = ev_pat.iloc[e_lo:e_hi]
+            m_lo = int(m_sorted_ts_ns.searchsorted(lo_ns, side="left"))
+            m_hi = int(m_sorted_ts_ns.searchsorted(hi_ns, side="left"))
+            metrics_win = m_sorted.iloc[m_lo:m_hi]
+
+            preds = _predict_failures_core(
+                dataset=dataset,
+                source=source,
+                as_of_utc=as_of_ts.to_pydatetime(),
+                confirmed=confirmed_up_to,
+                incidents=None,
+                recent_events=recent_ev,
+                metrics_win=metrics_win,
+                patterns=patterns,
+                pattern_by_id=pattern_by_id,
+                warnings=warnings,
+                ttf_model=ttf_model,
+                baseline=baseline,
+                min_risk=min_risk,
+                max_predictions=10,
+            )
+            all_predictions.extend(preds)
+
+        as_of_ts += step_td
+
+    save_models(output_path(dataset, source, "backtest_predictions.json"), all_predictions)
+    return all_predictions
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Oracle failure predictions (v1) and component health.")
     parser.add_argument("--dataset", required=True, choices=["bgl", "openstack"])
     parser.add_argument("--source", default=DEFAULT_SOURCE, choices=["sample", "full"])
     parser.add_argument("--as-of", default=None, help="ISO timestamp (defaults to split end)")
+    parser.add_argument("--start", default=None, help="Backtest start ISO timestamp")
+    parser.add_argument("--end", default=None, help="Backtest end ISO timestamp")
     parser.add_argument("--save", action="store_true", help="Write predictions.json and health.json")
+    parser.add_argument("--backtest", action="store_true", help="Run full test-period backtest -> backtest_predictions.json")
+    parser.add_argument("--step", default="15min", help="Backtest replay step")
+    parser.add_argument("--chunk", default="1D", help="Backtest Sentinel/Skeptic chunk size")
     args = parser.parse_args()
+
+    if args.backtest:
+        b_start = _to_utc_datetime(args.start) if args.start else None
+        b_end = _to_utc_datetime(args.end) if args.end else None
+        preds = backtest(args.dataset, args.source, start=b_start, end=b_end, step=args.step, chunk=args.chunk)
+        print(
+            f"Backtest wrote {len(preds)} predictions to "
+            f"{output_path(args.dataset, args.source, 'backtest_predictions.json')}"
+        )
+        return
 
     split = store.load_split(args.dataset, args.source)
     as_of = _to_utc_datetime(args.as_of or split["end"])
