@@ -9,6 +9,12 @@
     python -m logpulse trace    --dataset openstack --source full       # Oracle request tracing
     python -m logpulse timeline --dataset bgl --source sample --anomaly <anomaly_id>
     python -m logpulse ask      "why did R03 spike?" --dataset bgl --source sample
+    python -m logpulse incidents --dataset bgl --source sample          # Oracle: incidents + root cause
+    python -m logpulse predict  --dataset bgl --source sample           # Oracle: risk, time to failure, health
+    python -m logpulse recommend --dataset bgl --source sample          # Advisor: actions with evidence
+    python -m logpulse replay   --dataset bgl --source sample           # time-travel replay of the demo incident
+    python -m logpulse scorecard --dataset bgl --source sample          # LogPulse vs the existing-method baseline
+    python -m logpulse report   --dataset bgl --source sample [--open]  # markdown report
     python -m logpulse profile | baselines | api | dashboard
 
 Every command is a thin layer over the agents' own modules: nothing here re-implements detection,
@@ -17,7 +23,10 @@ trials or routing.
 from __future__ import annotations
 
 import argparse
+import importlib
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -33,7 +42,8 @@ from rich.text import Text
 
 from logpulse import config
 from logpulse.config import DATASETS, DEFAULT_SOURCE, SOURCES, output_path, processed_path
-from logpulse.contracts import Anomaly, EarlyWarning, RouteDecision, Severity, TrialResult, Verdict
+from logpulse.contracts import (Anomaly, CorrelatedIncident, EarlyWarning, Prediction, Recommendation, RiskLevel,
+                                RouteDecision, Severity, TrialResult, Verdict)
 from logpulse.io import load_json, load_models, save_models
 
 if sys.platform == "win32":
@@ -57,6 +67,8 @@ BANNER = f"""
 SEVERITY_STYLE = {Severity.CRITICAL: f"bold {RED}", Severity.HIGH: AMBER, Severity.MEDIUM: BLUE, Severity.LOW: "grey62"}
 VERDICT_STYLE = {Verdict.CONFIRMED: f"bold {RED}", Verdict.NEEDS_MORE_EVIDENCE: AMBER, Verdict.DISMISSED: GREEN}
 SEVERITY_RANK = {Severity.CRITICAL: 4, Severity.HIGH: 3, Severity.MEDIUM: 2, Severity.LOW: 1}
+RISK_STYLE = {RiskLevel.HIGH: f"bold {RED}", RiskLevel.MEDIUM: AMBER, RiskLevel.LOW: GREEN}
+STATUS_STYLE = {"critical": f"bold {RED}", "at_risk": AMBER, "watch": BLUE, "healthy": GREEN}
 
 # What the user asked to see, mapped onto Sentinel's detectors
 CATEGORIES = {
@@ -172,6 +184,36 @@ def load_artifacts(dataset: str, source: str) -> tuple[list[Anomaly], dict[str, 
     return anomalies, trials, warnings
 
 
+def optional(module: str, name: str):
+    """A teammate's function if their module is merged yet, else None (the CLI then falls back)."""
+    try:
+        return getattr(importlib.import_module(module), name)
+    except ModuleNotFoundError as exc:
+        if exc.name and module.startswith(exc.name):
+            return None
+        raise
+    except AttributeError:
+        return None
+
+
+def waiting(artifact: str, owner: str, dataset: str, source: str, then: str = "analyze") -> int:
+    step("warn", f"No {artifact} yet for {dataset}/{source}",
+         f"{artifact} is produced by {owner}. Once their code is merged, run: "
+         f"python -m logpulse {then} --dataset {dataset} --source {source}")
+    return 2
+
+
+def ttf_text(lo: float | None, hi: float | None) -> str:
+    if lo is None or hi is None:
+        return "-"
+    return f"{lo:.0f}–{hi:.0f} min"
+
+
+def risk_text(score: float, level) -> Text:
+    level = RiskLevel(level)
+    return Text(f"{score:.0%} {level.value}", style=RISK_STYLE[level])
+
+
 def redacted(evidence):
     from logpulse.llm.redact import redact_evidence
     return redact_evidence(list(evidence))
@@ -278,6 +320,92 @@ def warning_card(w: EarlyWarning, rank: int) -> None:
         console.print(Padding(evidence_table(w.examples, "Example occurrences before past incidents"), (0, 0, 1, 3)))
 
 
+def predictions_table(preds: list[Prediction], title: str = "Failure forecast (Oracle)") -> Table:
+    t = Table(title=title, header_style=f"bold {BLUE}", expand=True)
+    t.add_column("Component", style=GREEN, no_wrap=True)
+    t.add_column("Risk", no_wrap=True)
+    t.add_column("Failure in (90% range)", justify="right", no_wrap=True)
+    t.add_column("Failure DNA", no_wrap=True)
+    t.add_column("Why", style="grey74", overflow="fold")
+    for p in sorted(preds, key=lambda p: -p.risk_score):
+        dna = (f"{p.matched_pattern.steps_matched}/{len(p.matched_pattern.steps)} steps · "
+               f"{p.matched_pattern.historical_failure_rate:.0%} failed" if p.matched_pattern else "-")
+        t.add_row(p.component, risk_text(p.risk_score, p.risk_level), ttf_text(p.ttf_lower_minutes, p.ttf_upper_minutes),
+                  dna, p.explanation)
+    return t
+
+
+def health_table(rows: list[dict]) -> Table:
+    t = Table(title="Service health", header_style=f"bold {BLUE}", expand=True)
+    t.add_column("Component", style=GREEN, no_wrap=True); t.add_column("Status", no_wrap=True)
+    t.add_column("Risk", justify="right"); t.add_column("Anomalies (conf / dism)", justify="right")
+    t.add_column("Failure window", justify="right", no_wrap=True); t.add_column("Summary", style="grey74", overflow="fold")
+    order = {"critical": 0, "at_risk": 1, "watch": 2, "healthy": 3}
+    for h in sorted(rows, key=lambda h: (order.get(h.get("status"), 9), -h.get("risk_score", 0))):
+        status = str(h.get("status", "-"))
+        t.add_row(str(h.get("component")), Text(status.replace("_", " "), style=STATUS_STYLE.get(status, "white")),
+                  f"{h.get('risk_score', 0):.0%}",
+                  f"{h.get('anomalies', 0)} ({h.get('confirmed', 0)} / {h.get('dismissed', 0)})",
+                  ttf_text(h.get("ttf_lower_minutes"), h.get("ttf_upper_minutes")), str(h.get("summary", "")))
+    return t
+
+
+def incidents_table(incidents: list[CorrelatedIncident]) -> Table:
+    t = Table(title="Correlated incidents (Oracle)", header_style=f"bold {BLUE}", expand=True)
+    t.add_column("#", style="grey50", justify="right"); t.add_column("Window (UTC)", style=TEAL, no_wrap=True)
+    t.add_column("Components", style=GREEN); t.add_column("Anomalies", justify="right")
+    t.add_column("Most likely root cause", style=f"bold {RED}"); t.add_column("Spread", justify="right")
+    for i, inc in enumerate(incidents, 1):
+        comps = ", ".join(inc.components[:5]) + (f" +{len(inc.components) - 5}" if len(inc.components) > 5 else "")
+        root = inc.root_causes[0] if inc.root_causes else None
+        t.add_row(str(i), f"{fmt_ts(inc.start)[5:16]} → {fmt_ts(inc.end)[11:16]}", comps, str(len(inc.anomaly_ids)),
+                  f"{root.component} ({root.score:.2f})" if root else "-", f"{len(inc.edges)} edges")
+    return t
+
+
+def incident_card(inc: CorrelatedIncident, rank: int) -> None:
+    body = Text()
+    body.append("Incident: ", style="bold"); body.append(f"{inc.incident_id}\n", style=TEAL)
+    body.append("When: ", style="bold"); body.append(f"{fmt_ts(inc.start)} → {fmt_ts(inc.end)} UTC\n", style="white")
+    body.append("Components: ", style="bold"); body.append(f"{', '.join(inc.components)}\n", style=GREEN)
+    if inc.root_causes:
+        body.append("\nRoot cause ranking\n", style=f"bold {RED}")
+        for n, r in enumerate(inc.root_causes[:3], 1):
+            body.append(f"  {n}. {r.component}  score {r.score:.2f}", style="bold white")
+            body.append(f"  {r.explanation}\n", style="grey74")
+    if inc.edges:
+        body.append("\nHow it spread\n", style=f"bold {AMBER}")
+        for e in inc.edges[:6]:
+            body.append(f"  {e.source} → {e.target}", style="white")
+            body.append(f"  lag {e.lag_seconds:.0f}s · strength {e.strength:.0%} · {e.method}\n", style="grey62")
+    console.print(Panel(body, title=f"[bold]Incident #{rank}[/bold]", border_style=RED))
+    if inc.root_causes and inc.root_causes[0].evidence:
+        console.print(Padding(evidence_table(inc.root_causes[0].evidence, "Root-cause evidence"), (0, 0, 1, 3)))
+
+
+def recommendation_card(r: Recommendation, target: str) -> None:
+    body = Text()
+    body.append(f"{r.title}\n", style="bold white")
+    body.append("Target: ", style="dim"); body.append(f"{target}   ", style=GREEN)
+    body.append("Risk: ", style="dim"); body.append(f"{RiskLevel(r.risk).value}   ", style=RISK_STYLE[RiskLevel(r.risk)])
+    body.append("Confidence: ", style="dim"); body.append(f"{r.confidence:.0%}", style="bold")
+    if r.expected_recovery_minutes is not None:
+        body.append(f"   ~{r.expected_recovery_minutes:.0f} min to recover", style="grey62")
+    body.append("\n")
+    if r.blocked:
+        body.append(f"\nBLOCKED: {r.blocked_reason}\n", style=f"bold {RED}")
+    if r.requires_human_approval:
+        body.append("Needs human approval before any step is taken.\n", style=AMBER)
+    body.append("\nSteps\n", style=f"bold {TEAL}")
+    for n, s_ in enumerate(r.steps, 1):
+        body.append(f"  {n}. {s_}\n", style="white")
+    body.append("\nExpected impact: ", style="bold"); body.append(f"{r.expected_impact}\n", style="grey85")
+    body.append("Why: ", style="bold"); body.append(r.rationale, style="grey74 italic")
+    console.print(Panel(body, title=f"[bold]Recommended action · {r.recommendation_id}[/bold]", border_style=TEAL))
+    if r.evidence:
+        console.print(Padding(evidence_table(r.evidence[:5]), (0, 0, 1, 3)))
+
+
 # --------------------------------------------------------------------------- commands
 
 def cmd_status(args) -> int:
@@ -356,9 +484,17 @@ def _summarize_update(node: str, update: dict) -> tuple[str, str]:
         d: RouteDecision = update["route_log"][-1]
         return f"Route → {d.next_node}", d.reason
     if node == "oracle":
-        return "Correlation / prediction", "Oracle correlation + prediction are Day 2 (stub: no incidents yet)"
+        inc, preds = update.get("incidents", []), update.get("predictions", [])
+        if not inc and not preds:
+            return "Correlation / prediction", "no incidents or forecasts (Oracle not merged yet, or nothing to correlate)"
+        top = max(preds, key=lambda p: p.risk_score) if preds else None
+        return (f"Correlated {len(inc)} incident(s), forecast {len(preds)} component(s)",
+                f"highest risk: {top.component} {top.risk_score:.0%} ({RiskLevel(top.risk_level).value}), "
+                f"failure in {ttf_text(top.ttf_lower_minutes, top.ttf_upper_minutes)}" if top else "no forecasts")
     if node == "advisor_recommend":
-        return "Recommendations", "Advisor recommendations are Day 2 (stub)"
+        recs = update.get("recommendations", [])
+        return ("Recommendations", f"{len(recs)} action(s), {sum(r.blocked for r in recs)} blocked for low confidence"
+                if recs else "no actions (Advisor not merged yet, or nothing at risk)")
     return node, ""
 
 
@@ -420,9 +556,14 @@ def cmd_analyze(args) -> int:
     load_window_errors(args.dataset, args.source, anomalies)
     trial_list: list[TrialResult] = state.get("trials", [])
     trials = {t.anomaly_id: t for t in trial_list}
-    for name, models in (("anomalies.json", anomalies), ("trials.json", trial_list),
-                         ("route_log.json", state.get("route_log", [])), ("early_warnings.json", warnings)):
-        save_models(output_path(args.dataset, args.source, name), models)
+    save_outputs = optional("logpulse.graph.run", "save_outputs")
+    if save_outputs is not None:            # Day 2: Person 4's single writer (+ health.json)
+        save_outputs(args.dataset, args.source, state)
+        save_models(output_path(args.dataset, args.source, "early_warnings.json"), warnings)
+    else:
+        for name, models in (("anomalies.json", anomalies), ("trials.json", trial_list),
+                             ("route_log.json", state.get("route_log", [])), ("early_warnings.json", warnings)):
+            save_models(output_path(args.dataset, args.source, name), models)
     elapsed = time.perf_counter() - t0
 
     # ---------------- results
@@ -471,8 +612,14 @@ def cmd_analyze(args) -> int:
         for i, w in enumerate(warnings[: min(3, args.cards)], 1):
             warning_card(w, i)
 
-    console.print(f"[dim]Saved to {output_path(args.dataset, args.source, '')}  "
-                  f"(anomalies.json, trials.json, early_warnings.json, route_log.json)[/dim]")
+    if state.get("incidents"):
+        console.print(incidents_table(state["incidents"][: args.top]))
+    if state.get("predictions"):
+        console.print(predictions_table(state["predictions"][: args.top]))
+    for r in state.get("recommendations", [])[:2]:
+        recommendation_card(r, r.target_id)
+
+    console.print(f"[dim]Saved to {output_path(args.dataset, args.source, '')}[/dim]")
     console.print(f"[dim]Next: python -m logpulse show <anomaly_id> --dataset {args.dataset} --source {args.source}[/dim]")
     return 0
 
@@ -597,6 +744,19 @@ def cmd_ask(args) -> int:
     if args.no_llm:
         import os
         os.environ["LOGPULSE_LLM_MODE"] = "off"
+    answer_question = optional("logpulse.agents.advisor.qa", "answer_question")
+    if answer_question is not None:
+        from logpulse.llm.client import llm_agent
+        with llm_agent("advisor"), console.status(f"[{TEAL}]Advisor consulting the agents…"):
+            ans = answer_question(args.question, args.dataset, args.source)
+        step("advisor_route", "Consulted " + ", ".join(a.value for a in ans.agents_consulted),
+             f"{len(ans.cited_event_ids)} log lines cited"
+             + (f" · {ans.unsupported_claims_removed} uncited claim(s) removed" if ans.unsupported_claims_removed else ""))
+        console.print(Panel(Text(ans.answer, style="white"), title=f"[bold]{args.question}[/bold]", border_style=TEAL))
+        for r in ans.recommendations[:2]:
+            recommendation_card(r, r.target_id)
+        return 0
+
     from logpulse.agents.advisor.router import route_question
     from logpulse.contracts import AgentName
     from logpulse.llm.client import llm_agent
@@ -620,6 +780,174 @@ def cmd_ask(args) -> int:
         step("oracle", "Oracle root cause / prediction", "full Oracle answers arrive with Day 2 (correlation graph + prediction)")
     if not anomalies:
         error(f"no analysis yet. Run: python -m logpulse analyze --dataset {args.dataset} --source {args.source}")
+    return 0
+
+
+# --------------------------------------------------------------------------- Day 2 commands
+
+def cmd_incidents(args) -> int:
+    render_banner()
+    incidents = load_models(output_path(args.dataset, args.source, "incidents.json"), CorrelatedIncident)
+    if not incidents:
+        return waiting("incidents.json", "the Oracle (Person 3)", args.dataset, args.source)
+    if args.id:
+        incidents = [i for i in incidents if i.incident_id == args.id]
+        if not incidents:
+            error(f"incident {args.id!r} not found")
+            return 2
+    if args.component:
+        incidents = [i for i in incidents if args.component in i.components]
+    console.print(incidents_table(incidents[: args.limit]))
+    for n, inc in enumerate(incidents[: args.cards], 1):
+        incident_card(inc, n)
+    return 0
+
+
+def cmd_predict(args) -> int:
+    render_banner()
+    preds = load_models(output_path(args.dataset, args.source, "predictions.json"), Prediction)
+    health_path = output_path(args.dataset, args.source, "health.json")
+    health = load_json(health_path) if health_path.exists() else []
+    if args.component:
+        preds = [p for p in preds if p.component == args.component]
+        health = [h for h in health if h.get("component") == args.component]
+    if not preds and not health:
+        return waiting("predictions.json / health.json", "the Oracle's prediction step (Person 2)", args.dataset, args.source)
+    if health:
+        console.print(health_table(health[: args.limit]))
+    if preds:
+        console.print(predictions_table(preds[: args.limit]))
+        top = sorted(preds, key=lambda p: -p.risk_score)[: args.cards]
+        for p in top:
+            if p.evidence:
+                console.print(Padding(evidence_table(p.evidence[:5], f"Why {p.component}: evidence"), (0, 0, 1, 3)))
+    else:
+        step("oracle", "Forecast clear", "no component has a forecast in this window")
+    return 0
+
+
+def cmd_recommend(args) -> int:
+    render_banner()
+    recs = load_models(output_path(args.dataset, args.source, "recommendations.json"), Recommendation)
+    if not recs:
+        return waiting("recommendations.json", "the Advisor (Person 4)", args.dataset, args.source)
+    preds = {p.prediction_id: p for p in load_models(output_path(args.dataset, args.source, "predictions.json"), Prediction)}
+    for r in recs[: args.limit]:
+        p = preds.get(r.target_id)
+        recommendation_card(r, f"{p.component} (risk {p.risk_score:.0%})" if p else r.target_id)
+    blocked = sum(r.blocked for r in recs)
+    console.print(f"[dim]{len(recs)} recommendations · {blocked} blocked for low confidence · every action needs approval[/dim]")
+    return 0
+
+
+def cmd_replay(args) -> int:
+    render_banner()
+    if not require_build(args.dataset, args.source):
+        return 2
+    from logpulse.data.day2_contracts import DemoScenario
+    from logpulse.data.replay import run_replay, select_demo_incident
+    scen_path = output_path(args.dataset, args.source, "demo_scenario.json")
+    if args.incident_id is None and (args.reselect or not scen_path.exists()):
+        with console.status(f"[{TEAL}]choosing the demo incident…"):
+            select_demo_incident(args.dataset, args.source, args.minutes_before)
+    if args.incident_id is None:
+        scen = DemoScenario.model_validate(load_json(scen_path))
+        console.print(Panel(
+            f"[bold]Incident:[/bold] [{TEAL}]{scen.incident_id}[/{TEAL}] on [bold]{scen.component}[/bold], "
+            f"started {fmt_ts(scen.incident_start)} UTC\n[grey62]{scen.reason}[/grey62]",
+            title=f"[bold {TEAL}]Time-travel replay[/bold {TEAL}]", border_style=TEAL))
+    from logpulse.data.day2_contracts import REPLAY_STEP
+    console.print(f"[dim]Agents re-run every {args.step or REPLAY_STEP[args.dataset]} as if live; LLM "
+                  f"{'on' if args.use_llm else 'off'}. Writes replay.json only.[/dim]")
+
+    def show(frame) -> None:
+        level = RiskLevel(frame.risk_level)
+        style = f"bold {RED}" if frame.incident_started else RISK_STYLE[level]
+        line = Text()
+        line.append("● ", style=style)
+        line.append(f"{fmt_ts(frame.as_of)[11:16]}  ", style="grey50")
+        line.append(frame.headline, style="bold white" if frame.incident_started or level != RiskLevel.LOW else "grey74")
+        if frame.confirmed_ids or frame.dismissed_ids:
+            line.append(f"   ({len(frame.confirmed_ids)} confirmed, {len(frame.dismissed_ids)} dismissed)", style="grey50")
+        console.print(line)
+
+    frames = run_replay(args.dataset, args.source, args.incident_id, minutes_before=args.minutes_before,
+                        minutes_after=args.minutes_after, step=args.step, use_llm=args.use_llm, on_frame=show)
+    first = next((f for f in frames if f.incident_started), None)
+    lead = None
+    if first and "predicted" in first.headline:
+        lead = first.headline.split("predicted ")[1]
+    console.print(Panel(
+        (f"[bold {GREEN}]Predicted {lead}[/bold {GREEN}] before the first alert line." if lead else
+         f"[{AMBER}]No forecast before the incident started.[/{AMBER}] "
+         "[grey62](Needs the Oracle's prediction step and a demo incident with a visible precursor.)[/grey62]"),
+        title="[bold]Result[/bold]", border_style=GREEN if lead else AMBER))
+    console.print(f"[dim]Saved {output_path(args.dataset, args.source, 'replay.json')}[/dim]")
+    return 0
+
+
+def cmd_scorecard(args) -> int:
+    render_banner()
+    if not require_build(args.dataset, args.source):
+        return 2
+    from logpulse.data.evaluate import build_scorecard
+    with console.status(f"[{TEAL}]scoring against test-period incidents…"):
+        s = build_scorecard(args.dataset, args.source)
+
+    def pct(x):
+        return "-" if x is None else f"{x:.0%}"
+
+    def mins(x):
+        return "-" if x is None else f"{x:.0f} min"
+
+    def better(ours, base, higher=True):
+        if ours is None or base is None:
+            return Text("")
+        win = ours > base if higher else ours < base
+        return Text("better" if win else "worse", style=GREEN if win else RED)
+
+    t = Table(title=f"Scorecard · {args.dataset}/{args.source} · {s.incidents_in_test} test-period incidents",
+              header_style=f"bold {BLUE}")
+    t.add_column("Metric"); t.add_column("LogPulse", justify="right", style="bold")
+    t.add_column("Existing method", justify="right", style="grey70"); t.add_column("")
+    t.add_row("Median lead time", mins(s.median_lead_minutes), mins(s.baseline_median_lead_minutes),
+              better(s.median_lead_minutes, s.baseline_median_lead_minutes))
+    t.add_row("Failures warned before they started", pct(s.warned_share), pct(s.baseline_warned_share),
+              better(s.warned_share, s.baseline_warned_share))
+    t.add_row("Forecast precision", pct(s.precision), "-", Text(""))
+    t.add_row("Forecast recall", pct(s.recall), "-", Text(""))
+    t.add_row("Forecasts scored", str(s.predictions), "-", Text(""))
+    t.add_row("False alarms: Sentinel → after Skeptic", f"{s.false_alarms_sentinel_only} → {s.false_alarms_after_skeptic}",
+              "-", Text(f"{s.false_alarm_reduction:.0%} fewer", style=GREEN))
+    t.add_row("Real alerts the Skeptic dismissed", str(s.real_alerts_dismissed), "-",
+              Text("check" if s.real_alerts_dismissed else "", style=AMBER))
+    t.add_row("Forecast range coverage (target 90%)", pct(s.interval_coverage), "-", Text(""))
+    if s.chaos_injected:
+        t.add_row("Chaos test caught", f"{s.chaos_caught}/{s.chaos_injected}", "-", Text(""))
+    console.print(t)
+    for n in s.notes:
+        console.print(f"  [dim]•[/dim] [grey62]{n}[/grey62]")
+    console.print(f"[dim]Saved {output_path(args.dataset, args.source, 'scorecard.json')}[/dim]")
+    return 0
+
+
+def cmd_report(args) -> int:
+    render_banner()
+    path = output_path(args.dataset, args.source, "report.md")
+    write_report = optional("logpulse.agents.advisor.report", "write_report")
+    if write_report is not None:
+        with console.status(f"[{TEAL}]writing the report…"):
+            path = write_report(args.dataset, args.source)
+    elif not path.exists():
+        return waiting("report.md", "the Advisor's report writer (Person 4)", args.dataset, args.source, then="report")
+    else:
+        step("warn", "Report writer not merged yet", "showing the last report.md on disk")
+    step("advisor_recommend", "Report ready", str(path))
+    if args.open:
+        if sys.platform == "win32":
+            os.startfile(path)  # type: ignore[attr-defined]
+        else:
+            subprocess.call(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
     return 0
 
 
@@ -678,10 +1006,30 @@ def cmd_api(args) -> int:
 
 
 def cmd_dashboard(args) -> int:
+    """Start the React dashboard (web/, Vite dev server) and, unless --no-api, the FastAPI server for Live mode."""
     render_banner()
-    app = config.ROOT_DIR / "dashboard" / "app.py"
-    console.print(f"[{TEAL}]Starting Streamlit dashboard ({app})[/{TEAL}]  (Ctrl+C to stop)")
-    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app)])
+    web = config.ROOT_DIR / "web"
+    npm = shutil.which("npm")
+    if npm is None:
+        error("Node.js (npm) not found. Install Node 18+ from https://nodejs.org, then re-run.")
+        return 2
+    if not (web / "node_modules").exists():
+        step("data", "Installing web dependencies", f"npm install in {web} (first run only)")
+        if subprocess.call([npm, "install"], cwd=web) != 0:
+            error("npm install failed")
+            return 2
+    api = None
+    if not args.no_api:
+        api = subprocess.Popen([sys.executable, "-m", "uvicorn", "logpulse.api.server:app", "--port", str(args.api_port)],
+                               cwd=config.ROOT_DIR)
+        step("data", f"API on http://127.0.0.1:{args.api_port}", "Live mode in the dashboard reads from here")
+    step("data", f"Dashboard on http://localhost:{args.port}", "switch Live API / Demo data in the top bar (Ctrl+C to stop)")
+    env = {**os.environ, "LOGPULSE_API_URL": f"http://127.0.0.1:{args.api_port}"}
+    try:
+        return subprocess.call([npm, "run", "dev", "--", "--port", str(args.port)], cwd=web, env=env)
+    finally:
+        if api is not None:
+            api.terminate()
 
 
 # --------------------------------------------------------------------------- argparse
@@ -736,18 +1084,45 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("question"); _ds(p)
     p.add_argument("--no-llm", action="store_true", help="keyword routing only (LOGPULSE_LLM_MODE=off)")
 
+    p = sub.add_parser("incidents", help="Oracle: correlated incidents, root cause and how it spread")
+    _ds(p); p.add_argument("--id"); p.add_argument("--component")
+    p.add_argument("--limit", type=int, default=10); p.add_argument("--cards", type=int, default=2)
+
+    p = sub.add_parser("predict", help="Oracle: failure risk, time-to-failure ranges and service health")
+    _ds(p); p.add_argument("--component")
+    p.add_argument("--limit", type=int, default=15); p.add_argument("--cards", type=int, default=1)
+
+    p = sub.add_parser("recommend", help="Advisor: recommended actions with evidence")
+    _ds(p); p.add_argument("--limit", type=int, default=5)
+
+    p = sub.add_parser("replay", help="Time-travel replay: re-run the agents step by step before an incident")
+    _ds(p); p.add_argument("--incident-id", help="replay this ground-truth incident (default: demo scenario)")
+    p.add_argument("--reselect", action="store_true", help="choose the demo incident again first")
+    p.add_argument("--minutes-before", type=int, default=60); p.add_argument("--minutes-after", type=int, default=10)
+    p.add_argument("--step", help="e.g. 5min (default: 5min BGL, 1min OpenStack)")
+    p.add_argument("--use-llm", action="store_true", help="let agents call Gemini during replay")
+
+    p = sub.add_parser("scorecard", help="Evaluate on the test period vs the existing-method baseline")
+    _ds(p)
+
+    p = sub.add_parser("report", help="Write the markdown report (Advisor) and print its path")
+    _ds(p); p.add_argument("--open", action="store_true", help="open report.md afterwards")
+
     p = sub.add_parser("profile", help="Dataset profile"); _ds(p)
     sub.add_parser("baselines", help="Existing-method baseline numbers")
     p = sub.add_parser("api", help="Start the FastAPI server")
     p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8000)
-    sub.add_parser("dashboard", help="Start the Streamlit dashboard")
+    p = sub.add_parser("dashboard", help="Start the web dashboard (and the API for Live mode)")
+    p.add_argument("--port", type=int, default=5173); p.add_argument("--api-port", type=int, default=8000)
+    p.add_argument("--no-api", action="store_true", help="do not start the API (Demo data only, or API already running)")
     return parser
 
 
 COMMANDS = {
     "status": cmd_status, "build": cmd_build, "analyze": cmd_analyze, "anomalies": cmd_anomalies,
     "show": cmd_show, "warnings": cmd_warnings, "trace": cmd_trace, "timeline": cmd_timeline,
-    "ask": cmd_ask, "profile": cmd_profile, "baselines": cmd_baselines, "api": cmd_api, "dashboard": cmd_dashboard,
+    "ask": cmd_ask, "incidents": cmd_incidents, "predict": cmd_predict, "recommend": cmd_recommend,
+    "replay": cmd_replay, "scorecard": cmd_scorecard, "report": cmd_report, "profile": cmd_profile, "baselines": cmd_baselines, "api": cmd_api, "dashboard": cmd_dashboard,
 }
 
 

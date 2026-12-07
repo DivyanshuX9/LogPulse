@@ -182,10 +182,10 @@ def _frame(scen: DemoScenario, as_of: datetime, state: dict, first_warn: Optiona
         dna = (f", failure DNA {mine.matched_pattern.steps_matched}/{len(mine.matched_pattern.steps)}"
                if mine.matched_pattern else "")
         headline = f"{t}: {comp} risk {mine.risk_score:.0%} ({RiskLevel(mine.risk_level).value}){dna}, {_range(mine)}"
-    elif dismissed:
-        headline = f"{t}: {len(dismissed)} spike(s) on {comp} dismissed by the Skeptic, forecast clear"
     elif confirmed:
         headline = f"{t}: {len(confirmed)} confirmed anomal{'y' if len(confirmed) == 1 else 'ies'} on {comp}, no forecast yet"
+    elif dismissed:
+        headline = f"{t}: {len(dismissed)} spike(s) on {comp} dismissed by the Skeptic, forecast clear"
     else:
         headline = f"{t}: {comp} forecast clear"
     return ReplayFrame(
