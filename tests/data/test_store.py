@@ -69,3 +69,13 @@ def test_build_openstack_sample_end_to_end(tmp_path, monkeypatch):
     m = store.load_metrics("openstack", "sample")
     assert m["event_count"].sum() == len(ev) and m["error_rate"].between(0, 1).all()
     store.clear_cache()
+
+
+def test_filters_work_on_unsorted_files(processed, tmp_path):
+    # files written by other tools may not be time-sorted: filters must not assume it
+    path = tmp_path / "sample" / "bgl" / "metrics.parquet"
+    m = pd.read_parquet(path).sort_values(["component", "window_start"]).reset_index(drop=True)
+    m.to_parquet(path, index=False)
+    store.clear_cache()
+    cut = store.load_metrics("bgl", "sample", start="2005-06-01 00:05", end="2005-06-01 00:15")
+    assert len(cut) == 2 * 3 and set(cut["window_start"].dt.minute) == {5, 10}

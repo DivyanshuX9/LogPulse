@@ -66,11 +66,19 @@ def _utc(t: datetime | str | None) -> pd.Timestamp | None:
 
 
 def _filter(df: pd.DataFrame, time_col: str, start, end, components: list[str] | None) -> pd.DataFrame:
-    """Rows are sorted by ``time_col``, so the time cut is a binary search."""
+    """Time cut is a binary search when rows are sorted by ``time_col`` (every build is), else a mask."""
     times = df[time_col]
-    lo = 0 if start is None else int(times.searchsorted(_utc(start), side="left"))
-    hi = len(df) if end is None else int(times.searchsorted(_utc(end), side="left"))
-    out = df.iloc[lo:hi]
+    if times.is_monotonic_increasing:
+        lo = 0 if start is None else int(times.searchsorted(_utc(start), side="left"))
+        hi = len(df) if end is None else int(times.searchsorted(_utc(end), side="left"))
+        out = df.iloc[lo:hi]
+    else:
+        mask = pd.Series(True, index=df.index)
+        if start is not None:
+            mask &= times >= _utc(start)
+        if end is not None:
+            mask &= times < _utc(end)
+        out = df[mask]
     if components is not None:
         out = out[out["component"].astype(str).isin([str(c) for c in components])]
     return out.copy(deep=False)
