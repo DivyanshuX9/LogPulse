@@ -11,7 +11,9 @@ import pytest
 from logpulse import config
 from logpulse.agents.oracle.patterns import FailurePattern, save_patterns
 from logpulse.agents.oracle.prediction import (
+    ComponentHealth,
     SEVERITY_WEIGHT,
+    component_health,
     predict_failures,
     risk_from_signals,
 )
@@ -26,9 +28,11 @@ from logpulse.contracts import (
     Prediction,
     RiskLevel,
     Severity,
+    TrialResult,
+    Verdict,
 )
 from logpulse.data import store
-from logpulse.io import save_models
+from logpulse.io import load_models, save_models
 
 
 def test_risk_from_signals_noisy_or() -> None:
@@ -204,5 +208,97 @@ def test_predict_failures_v0_end_to_end(
     assert p.matched_pattern is not None
     assert p.matched_pattern.steps_matched == 2
     assert p.incident_id == "inc:bgl:20050602T1015:1"
-    assert p.ttf_minutes is None
+    assert p.ttf_minutes is not None
+    assert p.ttf_lower_minutes is not None
+    assert p.ttf_upper_minutes is not None
+    assert 0.0 <= p.ttf_lower_minutes <= p.ttf_minutes <= p.ttf_upper_minutes
+    assert p.interval_confidence == pytest.approx(0.9)
+    assert "range)" in p.explanation
     assert [e.event_id for e in p.evidence] == ["bgl:101", "bgl:102", "bgl:103"]
+
+    out_p = save_models(config.output_path("bgl", "sample", "predictions.json"), preds)
+    assert len(load_models(out_p, Prediction)) == 1
+
+
+def test_component_health_status_rules_and_roundtrip(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proc_dir = tmp_path / "data" / "processed"
+    out_dir = tmp_path / "outputs"
+    ds_dir = proc_dir / "sample" / "bgl"
+    ds_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(config, "PROCESSED_DIR", proc_dir)
+    monkeypatch.setattr(config, "OUTPUT_DIR", out_dir)
+    store.clear_cache()
+
+    pd.DataFrame(
+        {
+            "window_start": pd.Timestamp("2005-06-02 10:00+00:00"),
+            "component": ["R01", "R02", "R03", "R04", "R05"],
+        }
+    ).to_parquet(ds_dir / "metrics.parquet", index=False)
+
+    as_of = datetime(2005, 6, 2, 10, 30, tzinfo=timezone.utc)
+    anoms = [
+        Anomaly(
+            anomaly_id=f"bgl:rate_spike:{comp}:20050602T1015",
+            dataset="bgl",
+            component=comp,
+            detector=DetectorType.RATE_SPIKE,
+            window_start=datetime(2005, 6, 2, 10, 15, tzinfo=timezone.utc),
+            window_end=datetime(2005, 6, 2, 10, 20, tzinfo=timezone.utc),
+            metric_name="error_count",
+            observed=10.0,
+            expected=1.0,
+            score=7.0,
+            severity=Severity.HIGH,
+            summary=f"{comp} spike",
+        )
+        for comp in ("R01", "R02", "R03", "R04")
+    ]
+    trials = [
+        TrialResult(
+            anomaly_id="bgl:rate_spike:R01:20050602T1015",
+            verdict=Verdict.CONFIRMED, confidence=0.9, real_score=0.9, checks=[], prosecution=[], defense=[], rationale="ok"
+        ),
+        TrialResult(
+            anomaly_id="bgl:rate_spike:R02:20050602T1015",
+            verdict=Verdict.CONFIRMED, confidence=0.8, real_score=0.8, checks=[], prosecution=[], defense=[], rationale="ok"
+        ),
+        TrialResult(
+            anomaly_id="bgl:rate_spike:R03:20050602T1015",
+            verdict=Verdict.CONFIRMED, confidence=0.7, real_score=0.7, checks=[], prosecution=[], defense=[], rationale="ok"
+        ),
+        TrialResult(
+            anomaly_id="bgl:rate_spike:R04:20050602T1015",
+            verdict=Verdict.DISMISSED, confidence=0.8, real_score=0.2, checks=[], prosecution=[], defense=[], rationale="ok"
+        ),
+    ]
+    preds = [
+        Prediction(
+            prediction_id="pred:bgl:R01:20050602T1030",
+            dataset="bgl", component="R01", as_of=as_of,
+            risk_score=0.75, risk_level=RiskLevel.HIGH,
+            ttf_minutes=15.0, ttf_lower_minutes=5.0, ttf_upper_minutes=30.0,
+            explanation="R01 high risk within horizon",
+        ),
+        Prediction(
+            prediction_id="pred:bgl:R02:20050602T1030",
+            dataset="bgl", component="R02", as_of=as_of,
+            risk_score=0.45, risk_level=RiskLevel.MEDIUM,
+            ttf_minutes=20.0, ttf_lower_minutes=10.0, ttf_upper_minutes=35.0,
+            explanation="R02 medium risk",
+        ),
+    ]
+
+    tiles = component_health("bgl", "sample", as_of=as_of, anomalies=anoms, trials=trials, predictions=preds)
+    by_comp = {t.component: t for t in tiles}
+    assert by_comp["R01"].status == "critical"   # risk >= 0.66 and ttf_upper <= 60
+    assert by_comp["R02"].status == "at_risk"    # risk >= 0.33
+    assert by_comp["R03"].status == "watch"      # confirmed anomaly, no pred
+    assert by_comp["R04"].status == "healthy"    # dismissed, no pred
+    assert by_comp["R05"].status == "healthy"    # quiet padding (< 12 tiles)
+
+    out_h = save_models(config.output_path("bgl", "sample", "health.json"), tiles)
+    assert len(load_models(out_h, ComponentHealth)) == 5
