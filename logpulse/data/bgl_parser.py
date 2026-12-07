@@ -141,9 +141,20 @@ def _chunk_to_frame(rows: list[list[str]], line_nos: list[int]) -> pd.DataFrame:
     )
 
 
-def iter_bgl_chunks(path: Path, limit: int | None = None, chunk_size: int = 250_000
-                    ) -> Iterator[tuple[pd.DataFrame, int]]:
-    """Yield ``(events_chunk, skipped_lines_in_chunk)`` while streaming the file."""
+def _unix_bounds(start, end) -> tuple[int | None, int | None]:
+    lo = None if start is None else int(pd.Timestamp(start).timestamp())
+    hi = None if end is None else int(pd.Timestamp(end).timestamp())
+    return lo, hi
+
+
+def iter_bgl_chunks(path: Path, limit: int | None = None, chunk_size: int = 250_000,
+                    start=None, end=None) -> Iterator[tuple[pd.DataFrame, int]]:
+    """Yield ``(events_chunk, skipped_lines_in_chunk)`` while streaming the file.
+
+    ``start`` (inclusive) / ``end`` (exclusive), UTC, keep only lines in that time range; their
+    ``line_no`` (and so ``event_id``) stay the same as in the full file.
+    """
+    lo, hi = _unix_bounds(start, end)
     rows: list[list[str]] = []
     line_nos: list[int] = []
     skipped = 0
@@ -155,6 +166,10 @@ def iter_bgl_chunks(path: Path, limit: int | None = None, chunk_size: int = 250_
             if parts is None:
                 skipped += 1
                 continue
+            if lo is not None or hi is not None:
+                ts = int(parts[1])
+                if (lo is not None and ts < lo) or (hi is not None and ts >= hi):
+                    continue
             rows.append(parts)
             line_nos.append(line_no)
             if len(rows) >= chunk_size:
@@ -164,14 +179,15 @@ def iter_bgl_chunks(path: Path, limit: int | None = None, chunk_size: int = 250_
         yield _chunk_to_frame(rows, line_nos), skipped
 
 
-def parse_bgl_file(path: Path, limit: int | None = None) -> pd.DataFrame:
+def parse_bgl_file(path: Path, limit: int | None = None, start=None, end=None) -> pd.DataFrame:
     """Parse ``BGL.log`` / ``BGL_2k.log`` into an events DataFrame (no template columns yet).
 
     Low-cardinality text columns are stored as ``category`` to keep the 4.7M-row frame small.
     The number of skipped (unparseable) lines is in ``df.attrs["skipped_lines"]``.
+    ``start`` / ``end`` (UTC, end exclusive) cut a time slice; used for the ``sample`` build.
     """
     frames, skipped = [], 0
-    for chunk, chunk_skipped in iter_bgl_chunks(path, limit=limit):
+    for chunk, chunk_skipped in iter_bgl_chunks(path, limit=limit, start=start, end=end):
         frames.append(chunk)
         skipped += chunk_skipped
     df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=PARSED_COLUMNS)

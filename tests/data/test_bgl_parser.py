@@ -130,3 +130,12 @@ def test_loghub_sample_parses_completely():
     assert df["is_alert"].sum() == 143
     assert set(df["level"].unique()) <= {"INFO", "WARNING", "ERROR", "FATAL"}
     assert df["component"].str.match(r"^(R\d{2}|UNKNOWN)$").all()
+
+
+def test_time_slice_keeps_original_line_numbers(tmp_path: Path):
+    lines = [NORMAL, ALERT, EMPTY_MSG, NO_LOCATION]           # 2005-06-03 22:42, 06-04 07:24, 07-08, 06-21
+    path = tmp_path / "mini.log"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    df = parse_bgl_file(path, start="2005-06-04T00:00:00Z", end="2005-07-01T00:00:00Z")
+    assert sorted(df["event_id"]) == ["bgl:2", "bgl:4"]
+    assert df.attrs["skipped_lines"] == 0
