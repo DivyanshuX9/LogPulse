@@ -9,7 +9,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 from logpulse.agents.advisor import tools
-from logpulse.agents.advisor.router import route_question
+from logpulse.agents.advisor.qa import answer_question
 from logpulse.config import output_path
 from logpulse.contracts import (
     AdvisorAnswer, Anomaly, ComponentHealth, CorrelatedIncident, DemoScenario, EarlyWarning,
@@ -215,11 +215,7 @@ def monitor(dataset: Dataset, request: RunRequest) -> RunSummary:
 
 @app.post("/api/{dataset}/ask")
 def ask(dataset: Dataset, request: AskRequest) -> AdvisorAnswer:
-    route = route_question(request.question)
-    return AdvisorAnswer(
-        question=request.question, answer=route.reason, agents_consulted=route.agents,
-        cited_event_ids=[],
-    )
+    return answer_question(request.question, dataset, request.source)
 
 
 @app.post("/api/{dataset}/replay")
