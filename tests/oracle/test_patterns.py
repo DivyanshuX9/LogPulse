@@ -11,6 +11,7 @@ from logpulse import config
 from logpulse.agents.oracle.patterns import (
     FailurePattern,
     load_patterns,
+    match_patterns,
     mine_failure_patterns,
     precursor_sequences,
     save_patterns,
@@ -157,3 +158,41 @@ def test_precursor_sequences_dedupe_and_save_load(
     assert len(loaded) == len(patterns)
     assert isinstance(loaded[0], FailurePattern)
     assert loaded[0].steps == ["A", "B", "C"]
+
+
+def test_match_patterns_prefix_and_ranking() -> None:
+    patterns = [
+        FailurePattern(
+            pattern_id="bgl:fp:001",
+            dataset="bgl",
+            steps=["A", "B", "C"],
+            step_labels=["a", "b", "c"],
+            support=5,
+            failure_rate=0.9,
+            median_lead_minutes=15.0,
+        ),
+        FailurePattern(
+            pattern_id="bgl:fp:002",
+            dataset="bgl",
+            steps=["X", "Y", "Z"],
+            step_labels=["x", "y", "z"],
+            support=4,
+            failure_rate=0.6,
+            median_lead_minutes=20.0,
+        ),
+    ]
+    recent = pd.DataFrame(
+        [
+            {"event_id": "bgl:1", "component": "R02", "timestamp": pd.Timestamp("2005-06-01 10:00+00:00"), "template_id": "A"},
+            {"event_id": "bgl:2", "component": "R02", "timestamp": pd.Timestamp("2005-06-01 10:05+00:00"), "template_id": "B"},
+            {"event_id": "bgl:3", "component": "R04", "timestamp": pd.Timestamp("2005-06-01 10:01+00:00"), "template_id": "X"},
+            {"event_id": "bgl:4", "component": "R05", "timestamp": pd.Timestamp("2005-06-01 10:01+00:00"), "template_id": "A"},
+        ]
+    )
+    matches = match_patterns(recent, patterns, min_steps=2)
+    assert len(matches) == 1  # R04 (1/3) and R05 (1/3) below min_steps=2
+    comp, pm, eids = matches[0]
+    assert comp == "R02"
+    assert pm.pattern_id == "bgl:fp:001"
+    assert pm.steps_matched == 2
+    assert eids == ["bgl:1", "bgl:2"]

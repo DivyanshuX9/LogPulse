@@ -10,7 +10,7 @@ import pandas as pd
 from pydantic import BaseModel, Field
 
 from logpulse.config import DEFAULT_SOURCE, LOOKBACK_MINUTES, WINDOW_BY_DATASET, output_path
-from logpulse.contracts import EarlyWarning, EvidenceRef
+from logpulse.contracts import EarlyWarning, EvidenceRef, PatternMatch
 from logpulse.data import store
 from logpulse.io import load_models, save_models
 
@@ -535,6 +535,66 @@ def build_patterns(dataset: str, source: str) -> list[FailurePattern]:
 
     save_patterns(dataset, source, patterns)
     return patterns
+
+
+def match_patterns(
+    recent_events: pd.DataFrame,
+    patterns: list[FailurePattern],
+    min_steps: int = 2,
+) -> list[tuple[str, PatternMatch, list[str]]]:
+    """Find the longest in-order Failure DNA prefix match per component, ranked best first."""
+    if recent_events.empty or not patterns:
+        return []
+
+    streams = _prepare_component_streams(recent_events)
+    if not streams:
+        return []
+
+    best_per_comp: list[tuple[tuple[float, int, int], str, PatternMatch, list[str]]] = []
+
+    for comp, (_, tids, eids) in streams.items():
+        best_rank: tuple[float, int, int] | None = None
+        best_match: PatternMatch | None = None
+        best_eids: list[str] = []
+
+        for pat in patterns:
+            if not pat.steps:
+                continue
+            req_steps = min_steps if len(pat.steps) >= 2 else 1
+            if len(pat.steps) < req_steps:
+                continue
+
+            stage = 0
+            matched_eids: list[str] = []
+            target_len = len(pat.steps)
+            for tid, eid in zip(tids, eids):
+                if tid == pat.steps[stage]:
+                    matched_eids.append(str(eid))
+                    stage += 1
+                    if stage == target_len:
+                        break
+
+            if stage < req_steps:
+                continue
+
+            strength = float(pat.failure_rate * (stage / target_len))
+            rank = (strength, stage, pat.support)
+            if best_rank is None or rank > best_rank:
+                best_rank = rank
+                best_match = PatternMatch(
+                    pattern_id=pat.pattern_id,
+                    steps=list(pat.steps),
+                    steps_matched=stage,
+                    historical_failure_rate=pat.failure_rate,
+                    support=pat.support,
+                )
+                best_eids = matched_eids
+
+        if best_rank is not None and best_match is not None:
+            best_per_comp.append((best_rank, comp, best_match, best_eids))
+
+    best_per_comp.sort(key=lambda item: (-item[0][0], -item[0][1], -item[0][2], item[1]))
+    return [(comp, pm, eids) for _, comp, pm, eids in best_per_comp]
 
 
 def main() -> None:
