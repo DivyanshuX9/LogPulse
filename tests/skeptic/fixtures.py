@@ -40,7 +40,7 @@ Expected individual check outcomes (``points_to_real``) with the default weights
                                          (weight halved)
   ===========  ===========  ===========  ==================  =============  ============
 
-  real_spike : 0.70 / 1.00 + 0.10 (CRITICAL)  = 0.80 -> CONFIRMED
+  real_spike : 0.85 / 1.00 + 0.10 (CRITICAL)  = 0.95 -> CONFIRMED
   daily_spike: 0.20 / 1.00 + 0.05 (HIGH)      = 0.25 -> DISMISSED
   blip       : 0.50 / 0.85 + 0.00 (MEDIUM)    = 0.59 -> NEEDS_MORE_EVIDENCE
 
