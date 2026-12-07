@@ -1,17 +1,21 @@
-"""Phase 2 & 3 tests: seasonality, persistence, historical precedent and corroboration checks."""
+"""Phase 2–4 tests: all five Skeptic checks + benign template builder."""
 from __future__ import annotations
 
+import json
 import pandas as pd
 import pytest
 
 from logpulse.agents.skeptic import checks
 from logpulse.agents.skeptic.checks import (
+    build_benign_templates,
     check_corroboration,
     check_historical_precedent,
+    check_known_benign,
     check_persistence,
     check_seasonality,
+    load_benign_templates,
 )
-from logpulse.contracts import INCIDENT_COLUMNS, Anomaly, CheckResult, DetectorType
+from logpulse.contracts import INCIDENT_COLUMNS, TEMPLATE_COLUMNS, Anomaly, CheckResult, DetectorType
 
 from . import fixtures as fx
 
@@ -24,6 +28,16 @@ def metrics() -> pd.DataFrame:
 @pytest.fixture(scope="module")
 def incidents_train() -> pd.DataFrame:
     return fx.make_toy_incidents()
+
+
+@pytest.fixture(scope="module")
+def templates() -> pd.DataFrame:
+    return fx.make_toy_templates()
+
+
+@pytest.fixture(scope="module")
+def events_train() -> pd.DataFrame:
+    return fx.make_toy_events()
 
 
 @pytest.fixture(scope="module")
@@ -534,3 +548,228 @@ def test_corroboration_respects_window_minutes_and_dataset(roles):
     )
     assert check_corroboration(base, [base, too_far, wrong_ds], window_minutes=15).points_to_real is False
     assert check_corroboration(base, [base, too_far], window_minutes=20).points_to_real is True
+
+
+# ------------------------------------------------------------- known_benign
+
+def test_build_benign_templates_picks_job_template_and_writes_json(
+    tmp_path, events_train, templates, incidents_train
+):
+    out = tmp_path / "benign_templates.json"
+    benign_ids = build_benign_templates(
+        events_train, templates, incidents_train, fx.LOOKBACK, save_path=out
+    )
+    assert benign_ids == [fx.JOB_TEMPLATE]  # ["bgl_T3"]
+    assert out.exists()
+
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert len(saved) == 1
+    assert saved[0]["template_id"] == "bgl_T3"
+    assert "double-hummer alignment exceptions" in saved[0]["template"]
+    assert saved[0]["dominant_level"] == "INFO"
+    assert saved[0]["pre_incident_window_rate"] == 0.0
+    assert load_benign_templates(out) == {"bgl_T3"}
+
+
+def test_load_benign_templates_handles_missing_and_string_lists(tmp_path):
+    assert load_benign_templates(tmp_path / "missing.json") == set()
+    plain = tmp_path / "plain.json"
+    plain.write_text(json.dumps(["bgl_T3", "openstack_T9"]), encoding="utf-8")
+    assert load_benign_templates(plain) == {"bgl_T3", "openstack_T9"}
+
+
+def test_build_benign_templates_rejects_error_fatal_and_precursor_templates(incidents_train):
+    """Top-20% ERROR/FATAL templates and INFO precursors that cluster before incidents are excluded."""
+    rows = []
+    # 5 distinct templates so top 20% = 1 template at a time, or 10 distinct templates so top 20% = 2:
+    # Make 10 templates so top 20% = top 2 templates.
+    # #1: T_fatal (FATAL, 100 events away from incidents) -> must be rejected by dominant_level
+    for i in range(100):
+        rows.append({"timestamp": fx.at(0, "12:00") + pd.Timedelta(minutes=i % 30), "template_id": "T_fatal"})
+    # #2: T_precursor (INFO, 90 events right before gt:bgl:0001 at day 1 10:25) -> rejected by pre-incident rate
+    for i in range(90):
+        rows.append({"timestamp": fx.at(1, "10:00") + pd.Timedelta(seconds=10 * i), "template_id": "T_precursor"})
+    # Fill 8 low-frequency templates (5 events each at quiet times)
+    for k in range(8):
+        for i in range(5):
+            rows.append({"timestamp": fx.at(0, "14:00") + pd.Timedelta(minutes=5 * i), "template_id": f"T_rare_{k}"})
+
+    ev = pd.DataFrame(rows)
+    ev["dataset"] = "bgl"
+    tmpl_rows = [
+        {"template_id": "T_fatal", "dataset": "bgl", "template": "kernel panic", "count": 100,
+         "first_seen": fx.TOY_START, "last_seen": fx.TOY_START, "dominant_level": "FATAL"},
+        {"template_id": "T_precursor", "dataset": "bgl", "template": "CE sym corrected", "count": 90,
+         "first_seen": fx.TOY_START, "last_seen": fx.TOY_START, "dominant_level": "INFO"},
+    ] + [
+        {"template_id": f"T_rare_{k}", "dataset": "bgl", "template": f"msg {k}", "count": 5,
+         "first_seen": fx.TOY_START, "last_seen": fx.TOY_START, "dominant_level": "INFO"}
+        for k in range(8)
+    ]
+    tmpls = pd.DataFrame(tmpl_rows, columns=TEMPLATE_COLUMNS)
+    assert build_benign_templates(ev, tmpls, incidents_train, fx.LOOKBACK) == []
+
+
+def test_build_benign_templates_rejects_always_present_pre_incident_volume_burst(incidents_train):
+    """A template present in every window at 1/win that bursts to 30/win before incidents is NOT benign."""
+    rows = []
+    # Active windows: 20 quiet windows + 4 pre-incident windows (day 1 10:00..10:15 before 10:25 incident)
+    quiet_windows = [fx.at(0, "12:00") + k * fx.WINDOW for k in range(20)]
+    pre_windows = [fx.at(1, "10:00") + k * fx.WINDOW for k in range(4)]
+
+    for w in quiet_windows:
+        rows.append({"timestamp": w, "template_id": "T_bursty"})
+    for w in pre_windows:
+        for s in range(30):
+            rows.append({"timestamp": w + pd.Timedelta(seconds=5 * s), "template_id": "T_bursty"})
+    # 4 rare templates so T_bursty is #1 of 5 (top 20%)
+    for k in range(4):
+        for i in range(2):
+            rows.append({"timestamp": quiet_windows[i], "template_id": f"T_other_{k}"})
+
+    ev = pd.DataFrame(rows)
+    ev["dataset"] = "bgl"
+    tmpls = pd.DataFrame(
+        [
+            {"template_id": "T_bursty", "dataset": "bgl", "template": "cache retry", "count": 140,
+             "first_seen": fx.TOY_START, "last_seen": fx.TOY_START, "dominant_level": "WARNING"},
+        ]
+        + [
+            {"template_id": f"T_other_{k}", "dataset": "bgl", "template": f"other {k}", "count": 2,
+             "first_seen": fx.TOY_START, "last_seen": fx.TOY_START, "dominant_level": "INFO"}
+            for k in range(4)
+        ],
+        columns=TEMPLATE_COLUMNS,
+    )
+    assert build_benign_templates(ev, tmpls, incidents_train, fx.LOOKBACK) == []
+
+
+def test_build_benign_templates_handles_disjoint_openstack_files_with_dead_gaps():
+    """Multi-day dead air between OpenStack log files must not deflate base_window_rate."""
+    # File 1: day 0 00:00..00:19 (20 active 1-min windows), File 2: day 3 12:00..12:19 (20 active 1-min windows)
+    # Incident at day 3 12:15 (lookback 10 min -> 10 pre-incident windows)
+    # OpenStack 'Unknown base file: <*>' logged once every active minute across both files!
+    active_mins = [fx.TOY_START + pd.Timedelta(minutes=m) for m in range(20)] + [
+        fx.TOY_START + pd.Timedelta(days=3, hours=12, minutes=m) for m in range(20)
+    ]
+    rows = [{"timestamp": ts, "template_id": "openstack_T1", "dataset": "openstack"} for ts in active_mins]
+    for k in range(4):
+        for m in range(3):
+            rows.append({"timestamp": active_mins[m], "template_id": f"openstack_T{k+2}", "dataset": "openstack"})
+    ev = pd.DataFrame(rows)
+    tmpls = pd.DataFrame(
+        [
+            {"template_id": "openstack_T1", "dataset": "openstack", "template": "Unknown base file: <*>",
+             "count": 40, "first_seen": active_mins[0], "last_seen": active_mins[-1], "dominant_level": "WARNING"},
+        ]
+        + [
+            {"template_id": f"openstack_T{k+2}", "dataset": "openstack", "template": f"info {k}",
+             "count": 3, "first_seen": active_mins[0], "last_seen": active_mins[-1], "dominant_level": "INFO"}
+            for k in range(4)
+        ],
+        columns=TEMPLATE_COLUMNS,
+    )
+    inc = pd.DataFrame(
+        [{
+            "incident_id": "gt:openstack:0001",
+            "dataset": "openstack",
+            "component": "nova-compute",
+            "start_ts": fx.TOY_START + pd.Timedelta(days=3, hours=12, minutes=15),
+            "end_ts": fx.TOY_START + pd.Timedelta(days=3, hours=12, minutes=19),
+            "alert_count": 4,
+            "alert_types": ["injected_failure"],
+            "first_event_id": "openstack:abnormal:1",
+        }],
+        columns=INCIDENT_COLUMNS,
+    )
+    assert build_benign_templates(ev, tmpls, inc, lookback_minutes=10) == ["openstack_T1"]
+
+
+def test_build_benign_templates_ignores_leaky_columns_and_respects_train_end(
+    events_train, templates, incidents_train
+):
+    clean_ev = events_train.drop(columns=["is_alert", "alert_type"])
+    poisoned_ev = events_train.assign(is_alert=True, alert_type="CHEAT")
+    clean_inc = incidents_train.drop(columns=["alert_count", "alert_types"])
+    baseline = build_benign_templates(events_train, templates, incidents_train, fx.LOOKBACK)
+    assert build_benign_templates(clean_ev, templates, clean_inc, fx.LOOKBACK) == baseline
+    assert build_benign_templates(poisoned_ev, templates, incidents_train, fx.LOOKBACK) == baseline
+
+    # Empty events -> []
+    assert build_benign_templates(events_train.iloc[0:0], templates, incidents_train, fx.LOOKBACK) == []
+
+
+def test_check_known_benign_on_toy_anomalies_and_edge_cases(
+    events_train, templates, incidents_train, roles
+):
+    benign = set(build_benign_templates(events_train, templates, incidents_train, fx.LOOKBACK))
+    assert benign == {"bgl_T3"}
+
+    r_real = check_known_benign(roles["real_spike"], benign)
+    assert r_real.name == "known_benign" and r_real.points_to_real is True
+    assert r_real.weight == 0.15 and r_real.value == 0.0
+
+    r_daily = check_known_benign(roles["daily_spike"], benign)
+    assert r_daily.points_to_real is False
+    assert r_daily.weight == 0.15 and r_daily.value == 1.0
+    assert "bgl_T3" in r_daily.detail and "known-benign" in r_daily.detail
+
+    r_blip = check_known_benign(roles["blip"], benign)
+    assert r_blip.points_to_real is True and r_blip.value == 0.0
+
+    # Empty template_ids must NOT vacuously dismiss the anomaly!
+    no_tids = roles["daily_spike"].model_copy(update={"template_ids": []})
+    r_empty = check_known_benign(no_tids, benign)
+    assert r_empty.points_to_real is True and r_empty.value is None
+
+    # Mixed benign + non-benign templates -> points_to_real=True, value=0.5
+    mixed = roles["daily_spike"].model_copy(update={"template_ids": ["bgl_T3", "bgl_T12"]})
+    r_mixed = check_known_benign(mixed, benign)
+    assert r_mixed.points_to_real is True and r_mixed.value == 0.5
+    assert "bgl_T12" in r_mixed.detail
+
+
+def test_all_five_checks_match_phase1_design_table(
+    metrics, events_train, templates, incidents_train, roles
+):
+    """End-to-end verification of all 5 checks against the Phase 1 expected outcome table."""
+    benign = set(build_benign_templates(events_train, templates, incidents_train, fx.LOOKBACK))
+    all_anoms = list(roles.values())
+
+    def run_five(a: Anomaly) -> dict[str, CheckResult]:
+        items = [
+            check_seasonality(a, metrics),
+            check_persistence(a, metrics),
+            check_historical_precedent(a, metrics, incidents_train, fx.LOOKBACK),
+            check_corroboration(a, all_anoms),
+            check_known_benign(a, benign),
+        ]
+        return {c.name: c for c in items}
+
+    real_res = run_five(roles["real_spike"])
+    assert {k: v.points_to_real for k, v in real_res.items()} == {
+        "seasonality": True,
+        "persistence": True,
+        "historical_precedent": True,
+        "corroboration": False,
+        "known_benign": True,
+    }
+
+    daily_res = run_five(roles["daily_spike"])
+    assert {k: v.points_to_real for k, v in daily_res.items()} == {
+        "seasonality": False,
+        "persistence": True,
+        "historical_precedent": False,
+        "corroboration": False,
+        "known_benign": False,
+    }
+
+    blip_res = run_five(roles["blip"])
+    assert {k: v.points_to_real for k, v in blip_res.items()} == {
+        "seasonality": True,
+        "persistence": False,
+        "historical_precedent": True,
+        "corroboration": False,
+        "known_benign": True,
+    }
+    assert blip_res["historical_precedent"].weight == 0.15

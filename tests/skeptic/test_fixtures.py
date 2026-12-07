@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from logpulse.contracts import (
+    EVENT_COLUMNS,
     INCIDENT_COLUMNS,
     METRIC_COLUMNS,
     TEMPLATE_COLUMNS,
@@ -76,6 +77,16 @@ def test_templates_schema():
     assert t["template_id"].is_unique
     for a in fx.make_toy_anomalies():
         assert set(a.template_ids) <= set(t["template_id"])
+
+
+def test_events_schema_train_only():
+    ev = fx.make_toy_events()
+    assert list(ev.columns) == EVENT_COLUMNS
+    assert (ev["timestamp"] < fx.toy_train_end()).all()
+    assert str(ev["timestamp"].dt.tz) == "UTC"
+    assert set(ev["template_id"]) == set(fx.TEMPLATES)
+    counts = ev["template_id"].value_counts()
+    assert counts.index[0] == fx.JOB_TEMPLATE  # double-hummer alignment exceptions is #1 by count
 
 
 def test_split_shape():

@@ -4,23 +4,25 @@ Each check answers one question about a Sentinel anomaly and returns a ``CheckRe
 ``points_to_real=True`` means the check supports "this is a real problem";
 ``False`` means it supports the defence ("this is normal").
 
-Checks implemented so far (Phases 2–3):
+All 5 checks (Phases 2–4):
 
 * :func:`check_seasonality`: "Does this happen every day at this hour?"
 * :func:`check_persistence`: "Is it a trend or a one-window blip?"
 * :func:`check_historical_precedent`: "When we saw something like this before, did anything break?"
 * :func:`check_corroboration`: "Does any other signal agree?"
+* :func:`check_known_benign` (+ :func:`build_benign_templates`): "Is this a frequent, harmless template?"
 
-Rules (architecture section 1): checks only read ``metrics`` / ``incidents_train`` through
-the arguments they are given, never touch the ground-truth columns ``is_alert``,
-``alert_type`` or ``alert_count`` (``LEAKY_COLUMNS``), and only consult ground-truth
-incidents from the training period (``start_ts < split.train_end``).
+Rules (architecture section 1): checks only read data through the arguments they are
+given, never touch the ground-truth columns ``is_alert``, ``alert_type`` or
+``alert_count`` (``LEAKY_COLUMNS``), and only consult ground-truth incidents from the
+training period (``start_ts < split.train_end``).
 
 Weights below are the defaults from the plan; Phase 5 moves them into ``weights.json``.
 """
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Optional
 
 import numpy as np
@@ -28,6 +30,7 @@ import pandas as pd
 
 from logpulse.config import TRAIN_FRACTION, WINDOW_BY_DATASET
 from logpulse.contracts import LEAKY_COLUMNS, Anomaly, CheckResult, DetectorType
+from logpulse.io import load_json, save_json
 
 # --------------------------------------------------------------------------------------
 # Defaults
@@ -58,6 +61,12 @@ NEVER_SEEN_WEIGHT_FACTOR = 0.50  # halved weight when 0 train occurrences ("neve
 
 # Corroboration
 CORROBORATION_WINDOW_MINUTES = 15
+
+# Known-benign templates
+BENIGN_TOP_FRACTION = 0.20       # top 20% of training templates by frequency
+BENIGN_MIN_COUNT = 2             # at least 2 occurrences so 1-off lines are never "frequent"
+BENIGN_LEVELS = frozenset({"INFO", "WARNING", "WARN"})
+BENIGN_VOLUME_RATIO_CAP = 1.25   # pre-incident per-window volume may not exceed 1.25x base volume
 
 # Anomalies whose ``metric_name`` is not a metrics column are judged on a proxy column.
 PROXY_METRICS = {"template": "new_template_count", "sequence": "event_count"}
@@ -542,4 +551,278 @@ def check_corroboration(
             f"Corroborated by {count} nearby {noun} within ±{window_minutes} min "
             f"({preview}) → multiple signals agree"
         ),
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Check 5: known-benign templates
+# --------------------------------------------------------------------------------------
+
+def _infer_dataset_step(events_train: pd.DataFrame, templates: pd.DataFrame) -> pd.Timedelta:
+    for frame in (templates, events_train):
+        if not frame.empty and "dataset" in frame.columns:
+            ds = str(frame["dataset"].dropna().iloc[0]) if not frame["dataset"].dropna().empty else ""
+            if ds in WINDOW_BY_DATASET:
+                return pd.Timedelta(WINDOW_BY_DATASET[ds])
+    return pd.Timedelta("5min")
+
+
+def _template_metadata(
+    events_train: pd.DataFrame,
+    templates: pd.DataFrame,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return ``(dominant_level_by_tid, template_text_by_tid)`` without touching leaky columns."""
+    level_by_tid: dict[str, str] = {}
+    text_by_tid: dict[str, str] = {}
+
+    if not templates.empty and "template_id" in templates.columns:
+        for row in templates.itertuples(index=False):
+            tid = str(getattr(row, "template_id"))
+            if hasattr(row, "dominant_level") and pd.notna(getattr(row, "dominant_level")):
+                level_by_tid[tid] = str(getattr(row, "dominant_level")).upper()
+            if hasattr(row, "template") and pd.notna(getattr(row, "template")):
+                text_by_tid[tid] = str(getattr(row, "template"))
+
+    if not events_train.empty and "template_id" in events_train.columns:
+        if "level" in events_train.columns:
+            missing_lvl = set(events_train["template_id"].dropna().unique()) - set(level_by_tid)
+            if missing_lvl:
+                sub = events_train.loc[events_train["template_id"].isin(missing_lvl), ["template_id", "level"]]
+                for tid, grp in sub.groupby("template_id", sort=False):
+                    modes = grp["level"].dropna().astype(str).str.upper().mode()
+                    if not modes.empty:
+                        level_by_tid[str(tid)] = str(modes.iloc[0])
+        if "template" in events_train.columns:
+            missing_txt = set(events_train["template_id"].dropna().unique()) - set(text_by_tid)
+            if missing_txt:
+                sub = (
+                    events_train.loc[events_train["template_id"].isin(missing_txt), ["template_id", "template"]]
+                    .dropna(subset=["template"])
+                    .drop_duplicates(subset=["template_id"])
+                )
+                for row in sub.itertuples(index=False):
+                    text_by_tid[str(row.template_id)] = str(row.template)
+
+    return level_by_tid, text_by_tid
+
+
+def build_benign_templates(
+    events_train: pd.DataFrame,
+    templates: pd.DataFrame,
+    incidents_train: pd.DataFrame,
+    lookback_minutes: int,
+    *,
+    save_path: Optional[Path] = None,
+    train_end: Optional[pd.Timestamp] = None,
+) -> list[str]:
+    """Identify frequent, harmless templates from the training period.
+
+    A template is benign when:
+    1. It is frequent in ``events_train`` (top 20% by training count, at least 2 lines).
+    2. Its ``dominant_level`` is ``INFO`` or ``WARNING``.
+    3. It appears before train-period incidents (within ``lookback_minutes``) no more often
+       than its base rate across active training windows.
+
+    When ``save_path`` is provided, writes ``benign_templates.json`` containing each benign
+    template's ID, text, dominant level, count, and window rates for human & UI inspection.
+    """
+    required = {"timestamp", "template_id"}
+    if events_train.empty or not required.issubset(events_train.columns):
+        if save_path is not None:
+            save_json(Path(save_path), [])
+        return []
+
+    step = _infer_dataset_step(events_train, templates)
+    ev_ts = pd.to_datetime(events_train["timestamp"], utc=True)
+    if train_end is not None:
+        cutoff = _ts(train_end)
+        valid_mask = ev_ts < cutoff
+        ev_sub = events_train.loc[valid_mask]
+        ev_ts = ev_ts.loc[valid_mask]
+    else:
+        ev_sub = events_train
+        cutoff = ev_ts.max() + pd.Timedelta(minutes=lookback_minutes) + step
+
+    ev_sub = ev_sub.loc[ev_sub["template_id"].notna()]
+    if ev_sub.empty:
+        if save_path is not None:
+            save_json(Path(save_path), [])
+        return []
+    ev_ts = ev_ts.loc[ev_sub.index]
+
+    counts = ev_sub["template_id"].astype(str).value_counts()
+    n_observed = len(counts)
+    if n_observed == 0:
+        if save_path is not None:
+            save_json(Path(save_path), [])
+        return []
+
+    top_k = max(1, math.ceil(BENIGN_TOP_FRACTION * n_observed))
+    count_cutoff = max(BENIGN_MIN_COUNT, int(counts.iloc[top_k - 1]))
+    frequent_tids = [str(tid) for tid, cnt in counts.items() if int(cnt) >= count_cutoff]
+
+    level_by_tid, text_by_tid = _template_metadata(ev_sub, templates)
+    candidates = [
+        tid for tid in frequent_tids
+        if level_by_tid.get(tid, "").upper() in BENIGN_LEVELS
+    ]
+    if not candidates:
+        if save_path is not None:
+            save_json(Path(save_path), [])
+        return []
+
+    ev_win = ev_ts.dt.floor(step)
+    active_windows = pd.DatetimeIndex(ev_win.unique()).sort_values()
+    n_active = len(active_windows)
+
+    pre_window_set: set[pd.Timestamp] = set()
+    if not incidents_train.empty and "start_ts" in incidents_train.columns:
+        inc_ts = pd.to_datetime(incidents_train["start_ts"], utc=True)
+        inc_ts = inc_ts[inc_ts < cutoff].sort_values()
+        inc_index = pd.DatetimeIndex(inc_ts)
+        if len(inc_index):
+            lookback = pd.Timedelta(minutes=lookback_minutes)
+            for w in active_windows:
+                pos = int(inc_index.searchsorted(w, side="right"))
+                if pos < len(inc_index) and (inc_index[pos] - w) <= lookback:
+                    pre_window_set.add(w)
+
+    n_pre = len(pre_window_set)
+    cand_mask = ev_sub["template_id"].astype(str).isin(set(candidates))
+    cand_df = pd.DataFrame({
+        "template_id": ev_sub.loc[cand_mask, "template_id"].astype(str),
+        "window": ev_win.loc[cand_mask],
+    })
+    wins_by_tid = {tid: grp["window"] for tid, grp in cand_df.groupby("template_id", sort=False)}
+
+    benign_ids: list[str] = []
+    records: list[dict] = []
+    # Preserve deterministic order: descending train_count, then template_id ascending
+    ordered_candidates = sorted(candidates, key=lambda t: (-int(counts[t]), t))
+    for tid in ordered_candidates:
+        tid_wins = wins_by_tid.get(tid)
+        if tid_wins is None or tid_wins.empty:
+            continue
+        n_total_events = len(tid_wins)
+        n_total_wins = int(tid_wins.nunique())
+        base_win_rate = n_total_wins / n_active
+        base_evt_rate = n_total_events / n_active
+
+        if n_pre == 0:
+            pre_win_rate = 0.0
+            pre_evt_rate = 0.0
+        else:
+            in_pre = tid_wins.isin(pre_window_set)
+            n_pre_events = int(in_pre.sum())
+            n_pre_wins = int(tid_wins[in_pre].nunique())
+            pre_win_rate = n_pre_wins / n_pre
+            pre_evt_rate = n_pre_events / n_pre
+
+        if (
+            pre_win_rate <= base_win_rate + 1e-9
+            and pre_evt_rate <= base_evt_rate * BENIGN_VOLUME_RATIO_CAP + 1e-9
+        ):
+            benign_ids.append(tid)
+            records.append({
+                "template_id": tid,
+                "template": text_by_tid.get(tid, ""),
+                "dominant_level": level_by_tid.get(tid, "INFO"),
+                "train_count": int(counts[tid]),
+                "base_window_rate": round(base_win_rate, 6),
+                "pre_incident_window_rate": round(pre_win_rate, 6),
+            })
+
+    if save_path is not None:
+        save_json(Path(save_path), records)
+    return benign_ids
+
+
+def load_benign_templates(path: Path) -> set[str]:
+    """Load ``benign_templates.json`` (supports either dict entries or plain template IDs)."""
+    p = Path(path)
+    if not p.exists():
+        return set()
+    raw = load_json(p)
+    if not isinstance(raw, list):
+        return set()
+    result: set[str] = set()
+    for item in raw:
+        if isinstance(item, str):
+            result.add(item)
+        elif isinstance(item, dict) and "template_id" in item:
+            result.add(str(item["template_id"]))
+    return result
+
+
+def check_known_benign(
+    anomaly: Anomaly,
+    benign_templates: set[str],
+    *,
+    weight: Optional[float] = None,
+) -> CheckResult:
+    """Is this anomaly explained purely by known-benign log templates?
+
+    ``points_to_real=False`` if the anomaly carries at least one template ID and **all** of
+    its ``template_ids`` are in ``benign_templates``; otherwise ``True``.
+    ``value`` = fraction of the anomaly's distinct template IDs that are known-benign
+    (``None`` when ``anomaly.template_ids`` is empty).
+    """
+    w = DEFAULT_CHECK_WEIGHTS["known_benign"] if weight is None else weight
+    # Deduplicate while preserving order
+    tids = list(dict.fromkeys(anomaly.template_ids))
+    if not tids:
+        return CheckResult(
+            name="known_benign",
+            points_to_real=True,
+            weight=w,
+            value=None,
+            detail="No template IDs attached to this anomaly → cannot attribute to a known-benign template",
+        )
+
+    benign_hits = [tid for tid in tids if tid in benign_templates]
+    non_benign = [tid for tid in tids if tid not in benign_templates]
+    n_benign = len(benign_hits)
+    share_benign = round(n_benign / len(tids), 4)
+
+    if not non_benign:
+        if len(tids) == 1:
+            detail = (
+                f"Template {tids[0]} is on the known-benign list (frequent INFO/WARNING that "
+                f"does not precede incidents) → likely routine noise"
+            )
+        else:
+            preview = ", ".join(tids[:3])
+            detail = (
+                f"All {len(tids)} templates ({preview}) are on the known-benign list "
+                f"→ likely routine noise"
+            )
+        return CheckResult(
+            name="known_benign",
+            points_to_real=False,
+            weight=w,
+            value=1.0,
+            detail=detail,
+        )
+
+    if n_benign > 0:
+        preview = ", ".join(non_benign[:3])
+        detail = (
+            f"Includes non-benign template(s) ({preview}) alongside {n_benign} benign "
+            f"template(s) → cannot dismiss as routine noise"
+        )
+    elif len(tids) == 1:
+        detail = f"Template {tids[0]} is not on the known-benign list → not routine background noise"
+    else:
+        preview = ", ".join(tids[:3])
+        detail = (
+            f"None of the {len(tids)} templates ({preview}) are on the known-benign list "
+            f"→ not routine background noise"
+        )
+
+    return CheckResult(
+        name="known_benign",
+        points_to_real=True,
+        weight=w,
+        value=share_benign,
+        detail=detail,
     )

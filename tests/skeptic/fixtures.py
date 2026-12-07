@@ -57,6 +57,7 @@ import pandas as pd
 
 from logpulse.config import LOOKBACK_MINUTES, TRAIN_FRACTION
 from logpulse.contracts import (
+    EVENT_COLUMNS,
     INCIDENT_COLUMNS,
     METRIC_COLUMNS,
     TEMPLATE_COLUMNS,
@@ -404,3 +405,77 @@ def make_toy_templates(days: int = TOY_DAYS) -> pd.DataFrame:
         for tid, (text, level) in TEMPLATES.items()
     ]
     return pd.DataFrame(rows, columns=TEMPLATE_COLUMNS)
+
+
+def make_toy_events(days: int = TOY_DAYS) -> pd.DataFrame:
+    """``EVENT_COLUMNS`` frame covering the training period (``timestamp < toy_train_end``)."""
+    train_end = toy_train_end(days)
+    records: list[tuple[pd.Timestamp, str, str]] = []
+
+    # 1. bgl_T3 (INFO, scheduled job on R01 at 02:00..02:14, 0 pre-incident occurrences): 300 lines
+    for day in range(days):
+        base = at(day, JOB_TIME)
+        if base >= train_end:
+            break
+        for i in range(60):
+            records.append((base + pd.Timedelta(seconds=14 * i), JOB_COMPONENT, "bgl_T3"))
+
+    # 2. bgl_T1 (INFO, rising corrected errors right before R00 incidents + light background): 200 lines
+    for day, hhmm in PRECEDENT_SPIKES:
+        base = at(day, hhmm)
+        for i in range(85):
+            records.append((base + pd.Timedelta(seconds=15 * i), SPIKE_COMPONENT, "bgl_T1"))
+    for i in range(30):
+        ts = TOY_START + pd.Timedelta(hours=3 * i + 1)
+        if ts < train_end:
+            records.append((ts, SPIKE_COMPONENT, "bgl_T1"))
+
+    # 3. bgl_T7 (INFO, afternoon background): 60 lines
+    for day in range(4):
+        base = at(day, "13:00")
+        for i in range(15):
+            records.append((base + pd.Timedelta(minutes=3 * i), SPIKE_COMPONENT, "bgl_T7"))
+
+    # 4. bgl_T12 (FATAL, during the two train error spikes): 24 lines
+    for day, hhmm in PRECEDENT_SPIKES:
+        base = at(day, hhmm)
+        for i in range(12):
+            records.append((base + pd.Timedelta(seconds=90 * i + 5), SPIKE_COMPONENT, "bgl_T12"))
+
+    # 5. bgl_T40 (WARNING, rare): 6 lines
+    for day in range(3):
+        base = at(day, "15:30")
+        for i in range(2):
+            records.append((base + pd.Timedelta(minutes=5 * i), JOB_COMPONENT, "bgl_T40"))
+
+    records.sort(key=lambda item: item[0])
+    rows = []
+    for line_no, (ts, comp, tid) in enumerate(records, start=1):
+        if ts >= train_end:
+            continue
+        tmpl_text, level = TEMPLATES[tid]
+        is_fatal = level == "FATAL"
+        rows.append({
+            "event_id": f"{DATASET}:{line_no}",
+            "dataset": DATASET,
+            "line_no": line_no,
+            "timestamp": ts,
+            "component": comp,
+            "location": f"{comp}-M0-N0-C:J00-U01",
+            "source": "KERNEL",
+            "level": level,
+            "raw_level": level,
+            "template_id": tid,
+            "template": tmpl_text,
+            "message": tmpl_text.replace("<*>", str(line_no)),
+            "request_id": None,
+            "instance_id": None,
+            "latency_s": np.nan,
+            "status_code": np.nan,
+            "duration_s": np.nan,
+            "is_alert": is_fatal,
+            "alert_type": "KERNDTLB" if is_fatal else None,
+        })
+    df = pd.DataFrame(rows, columns=EVENT_COLUMNS)
+    df["line_no"] = df["line_no"].astype("int64")
+    return df
