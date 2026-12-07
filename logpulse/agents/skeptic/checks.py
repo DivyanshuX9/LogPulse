@@ -4,17 +4,19 @@ Each check answers one question about a Sentinel anomaly and returns a ``CheckRe
 ``points_to_real=True`` means the check supports "this is a real problem";
 ``False`` means it supports the defence ("this is normal").
 
-Phase 2 (this file so far):
+Checks implemented so far (Phases 2–3):
 
 * :func:`check_seasonality`: "Does this happen every day at this hour?"
 * :func:`check_persistence`: "Is it a trend or a one-window blip?"
+* :func:`check_historical_precedent`: "When we saw something like this before, did anything break?"
+* :func:`check_corroboration`: "Does any other signal agree?"
 
-Rules (architecture section 1): checks only read ``metrics`` through the arguments they are
-given, and never touch the ground-truth columns ``is_alert``, ``alert_type`` or
-``alert_count`` (``LEAKY_COLUMNS``).
+Rules (architecture section 1): checks only read ``metrics`` / ``incidents_train`` through
+the arguments they are given, never touch the ground-truth columns ``is_alert``,
+``alert_type`` or ``alert_count`` (``LEAKY_COLUMNS``), and only consult ground-truth
+incidents from the training period (``start_ts < split.train_end``).
 
-Both checks only look at the metric of the anomaly's own component. Weights below are the
-defaults from the plan; Phase 5 moves them into ``weights.json``.
+Weights below are the defaults from the plan; Phase 5 moves them into ``weights.json``.
 """
 from __future__ import annotations
 
@@ -24,8 +26,8 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from logpulse.config import WINDOW_BY_DATASET
-from logpulse.contracts import LEAKY_COLUMNS, Anomaly, CheckResult
+from logpulse.config import TRAIN_FRACTION, WINDOW_BY_DATASET
+from logpulse.contracts import LEAKY_COLUMNS, Anomaly, CheckResult, DetectorType
 
 # --------------------------------------------------------------------------------------
 # Defaults
@@ -48,6 +50,14 @@ SEASONALITY_REAL_SHARE = 0.80    # real if the observed value beat the same hour
 PERSISTENCE_WINDOW_COUNT = 3     # windows looked at on each side of the anomaly
 PERSISTENCE_MIN_NEIGHBOURS = 2   # elevated neighbours (consecutive with the anomaly) needed
 PERSISTENCE_Z = 3.0              # "above baseline" = at least this many robust sigmas above it
+
+# Historical precedent
+PRECEDENT_SCORE_RATIO = 0.70     # match train windows with z >= anomaly.score * 0.70
+PRECEDENT_INCIDENT_SHARE = 0.30  # real if >= 30% of past occurrences preceded an incident
+NEVER_SEEN_WEIGHT_FACTOR = 0.50  # halved weight when 0 train occurrences ("never seen before")
+
+# Corroboration
+CORROBORATION_WINDOW_MINUTES = 15
 
 # Anomalies whose ``metric_name`` is not a metrics column are judged on a proxy column.
 PROXY_METRICS = {"template": "new_template_count", "sequence": "event_count"}
@@ -256,3 +266,280 @@ def check_persistence(anomaly: Anomaly, metrics: pd.DataFrame,
                   f"→ short blip")
     return CheckResult(name="persistence", points_to_real=real, weight=w,
                        value=float(neighbours), detail=detail)
+
+
+# --------------------------------------------------------------------------------------
+# Check 3: historical precedent
+# --------------------------------------------------------------------------------------
+
+def _infer_train_end(
+    metrics: pd.DataFrame,
+    anomaly_start: pd.Timestamp,
+    step: pd.Timedelta,
+    train_end: Optional[pd.Timestamp],
+) -> pd.Timestamp:
+    """Resolve the train-period boundary, capped strictly before ``anomaly_start``."""
+    if train_end is not None:
+        return min(_ts(train_end), anomaly_start)
+    if metrics.empty or "window_start" not in metrics.columns:
+        return anomaly_start
+    ws = pd.to_datetime(metrics["window_start"], utc=True)
+    m_start = ws.min()
+    m_end = ws.max() + step
+    if m_end <= anomaly_start:
+        # ``metrics`` already ends before the anomaly (e.g. caller passed train-only metrics).
+        return m_end
+    inferred = m_start + TRAIN_FRACTION * (m_end - m_start)
+    return min(inferred, anomaly_start)
+
+
+def _template_precedent_windows(
+    events_train: pd.DataFrame,
+    anomaly: Anomaly,
+    cutoff: pd.Timestamp,
+    step: pd.Timedelta,
+) -> list[pd.Timestamp]:
+    """Find train-period window timestamps containing the anomaly's template(s)."""
+    required = {"timestamp", "component", "template_id"}
+    if events_train.empty or not required.issubset(events_train.columns):
+        return []
+    target_ids = set(anomaly.template_ids)
+    if not target_ids:
+        return []
+
+    ts = pd.to_datetime(events_train["timestamp"], utc=True)
+    sub = events_train.loc[(ts < cutoff) & events_train["template_id"].isin(target_ids),
+                           ["component", "template_id"]].copy()
+    if sub.empty:
+        return []
+    sub["window_start"] = ts.loc[sub.index].dt.floor(step)
+
+    if anomaly.detector == DetectorType.SEQUENCE_SURPRISE and len(target_ids) > 1:
+        counts = sub.groupby(["component", "window_start"], sort=False)["template_id"].nunique()
+        matched = counts[counts >= len(target_ids)].index
+        return sorted(ts_val for _, ts_val in matched)
+
+    dedup = sub.drop_duplicates(subset=["component", "window_start"])
+    return sorted(dedup["window_start"].tolist())
+
+
+def _metric_precedent_windows(
+    metrics: pd.DataFrame,
+    column: str,
+    cutoff: pd.Timestamp,
+    z_threshold: float,
+) -> list[pd.Timestamp]:
+    """Find train-period window timestamps on any component with robust z >= ``z_threshold``."""
+    if metrics.empty or column not in metrics.columns:
+        return []
+    ws_all = pd.to_datetime(metrics["window_start"], utc=True)
+    mask_train = ws_all < cutoff
+    if not mask_train.any():
+        return []
+
+    train_df = metrics.loc[mask_train, ["component", column]].copy()
+    train_df["window_start"] = ws_all.loc[mask_train]
+
+    hit_times: list[pd.Timestamp] = []
+    for _, group in train_df.groupby("component", sort=False):
+        vals = group[column].astype(float).to_numpy()
+        valid = vals[~np.isnan(vals)]
+        if valid.size == 0:
+            continue
+        med = float(np.median(valid))
+        scale = 1.4826 * float(np.median(np.abs(valid - med)))
+        if scale <= 0.0:
+            scale = float(np.std(valid))
+        if scale <= 0.0:
+            continue
+        with np.errstate(invalid="ignore"):
+            z = (vals - med) / scale
+            hits = (~np.isnan(z)) & (z >= z_threshold)
+        if hits.any():
+            hit_times.extend(group["window_start"].iloc[np.flatnonzero(hits)].tolist())
+    hit_times.sort()
+    return hit_times
+
+
+def check_historical_precedent(
+    anomaly: Anomaly,
+    metrics: pd.DataFrame,
+    incidents_train: pd.DataFrame,
+    lookback_minutes: int,
+    *,
+    train_end: Optional[pd.Timestamp] = None,
+    events_train: Optional[pd.DataFrame] = None,
+    weight: Optional[float] = None,
+) -> CheckResult:
+    """When we saw something like this before, did anything break?
+
+    In the train period, find past windows on any component where the same metric had a
+    robust z-score >= ``anomaly.score * 0.7`` (or for ``NEW_TEMPLATE`` /
+    ``SEQUENCE_SURPRISE``, past train windows containing the same template id(s)).
+
+    If >= 30% of those past occurrences were followed by a train-period incident within
+    ``lookback_minutes``, ``points_to_real=True`` and ``value`` is that fraction.
+    If there were 0 past occurrences, ``points_to_real=True`` with halved weight and a
+    ``"never seen before"`` note (``value=None``).
+    """
+    if anomaly.metric_name in LEAKY_COLUMNS:
+        raise ValueError(f"the Skeptic must not use ground-truth column {anomaly.metric_name!r}")
+
+    w = DEFAULT_CHECK_WEIGHTS["historical_precedent"] if weight is None else weight
+    start, step = _ts(anomaly.window_start), _window_step(anomaly)
+    cutoff = _infer_train_end(metrics, start, step, train_end)
+    z_threshold = max(PRECEDENT_SCORE_RATIO * float(anomaly.score), 1e-9)
+
+    is_template_detector = anomaly.detector in (
+        DetectorType.NEW_TEMPLATE,
+        DetectorType.SEQUENCE_SURPRISE,
+    )
+    tids_label = ", ".join(anomaly.template_ids[:2]) if anomaly.template_ids else "pattern"
+
+    if is_template_detector and events_train is not None and anomaly.template_ids:
+        hit_times = _template_precedent_windows(events_train, anomaly, cutoff, step)
+        subject = f"occurrence(s) of template {tids_label}"
+        never_seen_detail = (
+            f"Template {tids_label} was never seen before in the training period "
+            f"→ novel signal, treated as real (reduced weight)"
+        )
+    elif anomaly.detector == DetectorType.NEW_TEMPLATE or (
+        anomaly.detector == DetectorType.SEQUENCE_SURPRISE
+        and anomaly.metric_name not in metrics.columns
+    ):
+        hit_times = []
+        subject = f"occurrence(s) of template {tids_label}"
+        never_seen_detail = (
+            f"Template {tids_label} was never seen before in the training period "
+            f"→ novel signal, treated as real (reduced weight)"
+        )
+    else:
+        column, _ = _resolve_metric(anomaly, metrics)
+        label = _fmt_metric(column)
+        hit_times = _metric_precedent_windows(metrics, column, cutoff, z_threshold)
+        subject = f"{label} spikes"
+        never_seen_detail = (
+            f"No similar {label} spike (z ≥ {z_threshold:.1f}) in the training period "
+            f"→ never seen before, treated as real (reduced weight)"
+        )
+
+    total = len(hit_times)
+    if total == 0:
+        return CheckResult(
+            name="historical_precedent",
+            points_to_real=True,
+            weight=round(w * NEVER_SEEN_WEIGHT_FACTOR, 4),
+            value=None,
+            detail=never_seen_detail,
+        )
+
+    inc_index = pd.DatetimeIndex([], tz="UTC")
+    if not incidents_train.empty and "start_ts" in incidents_train.columns:
+        inc_ts = pd.to_datetime(incidents_train["start_ts"], utc=True)
+        inc_ts = inc_ts[inc_ts < cutoff].sort_values()
+        inc_index = pd.DatetimeIndex(inc_ts)
+
+    lookback = pd.Timedelta(minutes=lookback_minutes)
+    followed = 0
+    if len(inc_index):
+        for t in hit_times:
+            pos = int(inc_index.searchsorted(t, side="left"))
+            if pos < len(inc_index) and inc_index[pos] <= t + lookback:
+                followed += 1
+
+    fraction = followed / total
+    real = fraction >= PRECEDENT_INCIDENT_SHARE
+    if real:
+        detail = (
+            f"{followed} of {total} similar {subject} in the training period "
+            f"({fraction:.0%}) preceded an incident within {lookback_minutes} min "
+            f"→ strong historical precedent"
+        )
+    elif followed == 0:
+        detail = (
+            f"Similar {subject} happened {total} time(s) in the training period and never "
+            f"preceded an incident within {lookback_minutes} min → historically benign"
+        )
+    else:
+        detail = (
+            f"Only {followed} of {total} similar {subject} in the training period "
+            f"({fraction:.0%}) preceded an incident within {lookback_minutes} min "
+            f"(need ≥{PRECEDENT_INCIDENT_SHARE:.0%}) → weak precedent"
+        )
+
+    return CheckResult(
+        name="historical_precedent",
+        points_to_real=real,
+        weight=w,
+        value=round(fraction, 4),
+        detail=detail,
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Check 4: corroboration
+# --------------------------------------------------------------------------------------
+
+def check_corroboration(
+    anomaly: Anomaly,
+    all_anomalies: list[Anomaly],
+    window_minutes: int = CORROBORATION_WINDOW_MINUTES,
+    *,
+    weight: Optional[float] = None,
+) -> CheckResult:
+    """Does any other signal agree?
+
+    ``points_to_real=True`` when at least one other anomaly within ``±window_minutes`` has
+    either a different detector on the same component or any detector on another component
+    (excluding adjacent windows of the exact same detector on the exact same component,
+    which represent persistence rather than independent corroboration).
+    ``value`` = count of corroborating anomalies.
+    """
+    w = DEFAULT_CHECK_WEIGHTS["corroboration"] if weight is None else weight
+    a_start, a_end = _ts(anomaly.window_start), _ts(anomaly.window_end)
+    tol = pd.Timedelta(minutes=window_minutes)
+
+    corroborating: list[Anomaly] = []
+    seen_signals: list[str] = []
+    for other in all_anomalies:
+        if other.anomaly_id == anomaly.anomaly_id:
+            continue
+        if other.dataset != anomaly.dataset:
+            continue
+        if other.component == anomaly.component and other.detector == anomaly.detector:
+            continue
+        o_start, o_end = _ts(other.window_start), _ts(other.window_end)
+        overlaps = (o_start < a_end) and (a_start < o_end)
+        if overlaps or abs(o_start - a_start) <= tol:
+            corroborating.append(other)
+            tag = f"{other.detector.value} on {other.component}"
+            if tag not in seen_signals:
+                seen_signals.append(tag)
+
+    count = len(corroborating)
+    if count == 0:
+        return CheckResult(
+            name="corroboration",
+            points_to_real=False,
+            weight=w,
+            value=0.0,
+            detail=(
+                f"No other detector or component flagged an anomaly within "
+                f"±{window_minutes} min → isolated signal"
+            ),
+        )
+
+    preview = ", ".join(seen_signals[:3])
+    if len(seen_signals) > 3:
+        preview += f", +{len(seen_signals) - 3} more"
+    noun = "anomaly" if count == 1 else "anomalies"
+    return CheckResult(
+        name="corroboration",
+        points_to_real=True,
+        weight=w,
+        value=float(count),
+        detail=(
+            f"Corroborated by {count} nearby {noun} within ±{window_minutes} min "
+            f"({preview}) → multiple signals agree"
+        ),
+    )
