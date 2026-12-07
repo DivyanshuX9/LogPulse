@@ -559,12 +559,15 @@ def incident_edges(
     # Tier 1: OpenStack request / instance tracing
     if dataset == "openstack":
         pad = timedelta(minutes=lookback_min)
-        events = store.load_events(
-            dataset,
-            source,
-            start=inc_start - pad,
-            end=inc_end + pad,
-        )
+        try:
+            events = store.load_events(
+                dataset,
+                source,
+                start=inc_start - pad,
+                end=inc_end + pad,
+            )
+        except (FileNotFoundError, OSError, ValueError):
+            events = pd.DataFrame()
         if not events.empty and "timestamp" in events.columns:
             ev_ts = pd.to_datetime(events["timestamp"], utc=True)
             in_win = events.loc[(ev_ts >= inc_start) & (ev_ts <= inc_end)]
@@ -598,13 +601,16 @@ def incident_edges(
         else lookback_min
     )
     pad_lag = timedelta(minutes=max_lag)
-    metrics = store.load_metrics(
-        dataset,
-        source,
-        start=inc_start - pad_lag,
-        end=inc_end + pad_lag,
-        components=incident.components,
-    )
+    try:
+        metrics = store.load_metrics(
+            dataset,
+            source,
+            start=inc_start - pad_lag,
+            end=inc_end + pad_lag,
+            components=incident.components,
+        )
+    except (FileNotFoundError, OSError, ValueError):
+        metrics = pd.DataFrame()
     present_leaky = [c for c in LEAKY_COLUMNS if c in metrics.columns]
     if present_leaky:
         metrics = metrics.drop(columns=present_leaky)
