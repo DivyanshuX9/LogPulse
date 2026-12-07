@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from logpulse.config import GEMINI_MODEL, LLM_CACHE_DIR, LLM_MODE, ROOT_DIR
 from logpulse.llm.gemini import GeminiClient, LLMClient, LLMResponse
 from logpulse.llm.recorded import RecordedLLMClient, prompt_hash as prompt_hash
+from logpulse.llm.redact import redact_text
 
 Model = TypeVar("Model", bound=BaseModel)
 _PROVIDER_ERRORS = (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, AttributeError)
@@ -53,6 +54,8 @@ def complete_text(prompt: str, system: str | None = None) -> str | None:
         client = get_llm_client()
         if client is None:
             return None
+        prompt = redact_text(prompt)
+        system = redact_text(system) if system is not None else None
         result = client.complete(prompt, system)
         _record(client, prompt, system, result)
         return result.content
@@ -61,13 +64,15 @@ def complete_text(prompt: str, system: str | None = None) -> str | None:
 
 
 def complete_json(prompt: str, schema: type[Model], system: str | None = None) -> Model | None:
-    instruction = f"{system or ''}\n\nReturn only JSON conforming to this schema:\n" + json.dumps(
+    safe_system = redact_text(system) if system is not None else ""
+    instruction = f"{safe_system}\n\nReturn only JSON conforming to this schema:\n" + json.dumps(
         schema.model_json_schema(), sort_keys=True
     )
     try:
         client = get_llm_client()
         if client is None:
             return None
+        prompt = redact_text(prompt)
         result = client.complete(prompt, instruction, json_mode=True)
         try:
             validated = schema.model_validate_json(result.content)
