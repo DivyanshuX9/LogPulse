@@ -16,3 +16,4 @@ uvicorn>=0.30
 streamlit>=1.38
 plotly>=5.22
 pytest>=8.0
+rich>=13.0

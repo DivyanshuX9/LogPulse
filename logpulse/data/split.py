@@ -14,7 +14,8 @@ from logpulse.io import save_json
 def compute_split(events: pd.DataFrame, dataset: str, source: str, write: bool = True) -> dict:
     """Split dict ``{dataset, source, start, train_end, end}`` (ISO UTC); writes ``split.json`` if ``write``."""
     start, end = events["timestamp"].min(), events["timestamp"].max()
-    train_end = start + (end - start) * TRAIN_FRACTION
+    # microsecond precision: Python datetimes (used by every agent) cannot hold nanoseconds
+    train_end = (start + (end - start) * TRAIN_FRACTION).floor("us")
     split = {
         "dataset": dataset,
         "source": source,

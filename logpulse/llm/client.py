@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict
 from pathlib import Path
-from typing import TypeVar
+from typing import Iterator, TypeVar
 
 import httpx
 from dotenv import dotenv_values
@@ -19,6 +21,32 @@ from logpulse.llm.redact import redact_text
 Model = TypeVar("Model", bound=BaseModel)
 _PROVIDER_ERRORS = (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, AttributeError)
 
+# Which agent is calling the LLM. Set by the graph nodes / CLI with ``llm_agent("skeptic")`` so each
+# agent can use its own key (GEMINI_API_KEY_SKEPTIC, ...); falls back to the shared GEMINI_API_KEY.
+_CURRENT_AGENT: ContextVar[str | None] = ContextVar("logpulse_llm_agent", default=None)
+LLM_AGENTS = ("sentinel", "skeptic", "oracle", "advisor")
+
+
+@contextmanager
+def llm_agent(name: str | None) -> Iterator[None]:
+    """Attribute LLM calls inside this block to ``name`` (selects ``GEMINI_API_KEY_<NAME>`` if set)."""
+    token = _CURRENT_AGENT.set(name)
+    try:
+        yield
+    finally:
+        _CURRENT_AGENT.reset(token)
+
+
+def api_key_for(agent: str | None, settings: dict | None = None) -> tuple[str, str | None]:
+    """(key, variable name it came from). Order: GEMINI_API_KEY_<AGENT>, then GEMINI_API_KEY."""
+    settings = dotenv_values(ROOT_DIR / ".env") if settings is None else settings
+    names = ([f"GEMINI_API_KEY_{agent.upper()}"] if agent else []) + ["GEMINI_API_KEY"]
+    for name in names:
+        value = (os.environ.get(name, settings.get(name)) or "").strip()
+        if value:
+            return value, name
+    return "", None
+
 
 def get_llm_client() -> LLMClient | None:
     settings = dotenv_values(ROOT_DIR / ".env")
@@ -26,9 +54,9 @@ def get_llm_client() -> LLMClient | None:
     model = os.environ.get("GEMINI_MODEL", settings.get("GEMINI_MODEL")) or GEMINI_MODEL
     if mode.strip().lower() == "recorded":
         return RecordedLLMClient(_cache_dir(settings.get("LOGPULSE_OUTPUT_DIR")), model)
-    key = os.environ.get("GEMINI_API_KEY", settings.get("GEMINI_API_KEY")) or ""
-    if mode.strip().lower() == "live" and key.strip():
-        return GeminiClient(api_key=key.strip(), model=model)
+    key, _ = api_key_for(_CURRENT_AGENT.get(), settings)
+    if mode.strip().lower() == "live" and key:
+        return GeminiClient(api_key=key, model=model)
     return None
 
 

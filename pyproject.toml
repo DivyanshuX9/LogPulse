@@ -8,6 +8,9 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.6"]
 
+[project.scripts]
+logpulse = "logpulse.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["logpulse*"]
 
