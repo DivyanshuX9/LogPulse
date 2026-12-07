@@ -67,7 +67,7 @@ def trace_requests(
         return []
 
     grouped_direct = {
-        str(key): grp for key, grp in matched.groupby(id_column, sort=False)
+        str(key): grp for key, grp in matched.groupby(id_column, sort=False, observed=True)
     }
 
     # Pre-index request_id rows only if any instance needs the co-occurring request_id bridge
@@ -81,12 +81,12 @@ def trace_requests(
         if bridged_reqs:
             req_sub = work.loc[work["request_id"].isin(bridged_reqs)]
             req_lookup = {
-                str(rk): rgrp for rk, rgrp in req_sub.groupby("request_id", sort=False)
+                str(rk): rgrp for rk, rgrp in req_sub.groupby("request_id", sort=False, observed=True)
             }
 
     def _extract_hops(frame: pd.DataFrame) -> list[tuple[tuple[str, str], float]]:
         first_by_comp = (
-            frame.groupby("component", sort=False)["timestamp"]
+            frame.groupby("component", sort=False, observed=True)["timestamp"]
             .min()
             .reset_index()
         )
