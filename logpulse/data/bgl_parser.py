@@ -32,22 +32,11 @@ import numpy as np
 import pandas as pd
 
 from logpulse.contracts import EVENT_COLUMNS
+from logpulse.data.levels import DEFAULT_LEVEL, LEVEL_MAP, normalize_level
 
 logger = logging.getLogger(__name__)
 
 DATASET = "bgl"
-
-LEVEL_MAP = {
-    "INFO": "INFO",
-    "WARNING": "WARNING",
-    "WARN": "WARNING",
-    "ERROR": "ERROR",
-    "SEVERE": "ERROR",
-    "FATAL": "FATAL",
-    "FAILURE": "FATAL",
-    "CRITICAL": "FATAL",
-}
-DEFAULT_LEVEL = "INFO"
 
 # Every event column except the ones Phase 4 (templates.assign_templates) adds.
 PARSED_COLUMNS = [c for c in EVENT_COLUMNS if c not in ("template_id", "template")]
@@ -61,10 +50,6 @@ _CATEGORICAL = ("dataset", "component", "source", "level", "raw_level", "alert_t
 def rack_from_location(location: str) -> str:
     """``"R02-M1-N0-C:J12-U11"`` -> ``"R02"``; ``NULL``, ``UNKNOWN_LOCATION``, ``-`` -> ``"UNKNOWN"``."""
     return location[:3] if _RACK_RE.match(location) else "UNKNOWN"
-
-
-def normalize_level(raw_level: str) -> str:
-    return LEVEL_MAP.get(raw_level.upper(), DEFAULT_LEVEL)
 
 
 def split_bgl_fields(line: str) -> list[str] | None:
