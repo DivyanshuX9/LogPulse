@@ -1,9 +1,0 @@
-/data/
-/outputs/
-.env
-__pycache__/
-.venv/
-*.pkl
-.ipynb_checkpoints/
-.pytest_cache/
-*.egg-info/
