@@ -1,8 +1,8 @@
 """Replay agent output from disk while teammates' implementations are pending."""
 from datetime import timedelta
 
-from logpulse.config import MAX_EVIDENCE_RETRIES, output_path
-from logpulse.contracts import Anomaly, PipelineState, RouteDecision, TrialResult, Verdict
+from logpulse.config import output_path
+from logpulse.contracts import Anomaly, PipelineState, TrialResult, Verdict
 from logpulse.io import load_models
 
 
@@ -38,22 +38,3 @@ def stub_run_oracle(state: PipelineState) -> dict:
 
 def stub_advisor_recommend(state: PipelineState) -> dict:
     return {"recommendations": []}
-
-
-def stub_advisor_route(state: PipelineState) -> dict:
-    retries = state["retry_count"]
-    if state["needs_evidence"] and retries < MAX_EVIDENCE_RETRIES:
-        next_node, reason = "sentinel", "Alerts need more evidence; widen the window."
-        retries += 1
-    elif state["confirmed"]:
-        next_node, reason = "oracle", "Confirmed alerts are ready for correlation."
-    else:
-        next_node, reason = "end", "No alerts were confirmed."
-    return {
-        "retry_count": retries,
-        "route_log": [RouteDecision(at_node="advisor_route", next_node=next_node, reason=reason)],
-    }
-
-
-def stub_route_after_skeptic(state: PipelineState) -> str:
-    return state["route_log"][-1].next_node

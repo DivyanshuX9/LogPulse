@@ -15,8 +15,7 @@ def test_monitoring_replays_evidence_and_logs_retry(tmp_path, monkeypatch, datas
     monkeypatch.setattr(run, "output_path", path)
     monkeypatch.setattr(run, "processed_path", path)
     monkeypatch.setattr(stubs, "output_path", path)
-    for name in ("run_sentinel", "run_skeptic", "run_oracle", "advisor_recommend", "advisor_route",
-                 "route_after_skeptic"):
+    for name in ("run_sentinel", "run_skeptic", "run_oracle", "advisor_recommend"):
         monkeypatch.setattr(nodes, name, getattr(stubs, f"stub_{name}"))
 
     start = datetime(2017, 5, 16, tzinfo=timezone.utc)
