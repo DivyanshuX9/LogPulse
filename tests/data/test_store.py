@@ -10,34 +10,6 @@ from logpulse import config
 from logpulse.config import RAW_DIR
 from logpulse.contracts import EVENT_COLUMNS, INCIDENT_COLUMNS, METRIC_COLUMNS, TEMPLATE_COLUMNS, EvidenceRef
 from logpulse.data import store
-from logpulse.data.incidents import build_ground_truth_incidents
-from logpulse.data.metrics import build_window_metrics
-from logpulse.data.split import compute_split
-from logpulse.data.templates import assign_templates
-
-
-@pytest.fixture
-def processed(tmp_path, monkeypatch, events_factory):
-    """A tiny BGL 'sample' build written to a temp processed dir."""
-    monkeypatch.setattr(config, "PROCESSED_DIR", tmp_path)
-    store.clear_cache()
-    rows = [
-        {"ts": "2005-06-01 00:00:00", "component": "R00"},
-        {"ts": "2005-06-01 00:06:00", "component": "R01", "message": "x" * 500},
-        {"ts": "2005-06-01 00:12:00", "component": "R00", "level": "FATAL", "message": "data TLB error interrupt",
-         "is_alert": True, "alert_type": "KERNDTLB"},
-        {"ts": "2005-06-01 00:20:00", "component": "R02"},
-    ]
-    events, templates = assign_templates(events_factory(rows), "bgl")
-    out = tmp_path / "sample" / "bgl"
-    out.mkdir(parents=True)
-    events.to_parquet(out / "events.parquet", index=False)
-    templates.to_parquet(out / "templates.parquet", index=False)
-    build_window_metrics(events, "bgl").to_parquet(out / "metrics.parquet", index=False)
-    build_ground_truth_incidents(events, "bgl").to_parquet(out / "incidents.parquet", index=False)
-    compute_split(events, "bgl", "sample")
-    yield events
-    store.clear_cache()
 
 
 def test_loaders_return_contract_schemas(processed):
