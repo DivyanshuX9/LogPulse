@@ -283,7 +283,7 @@ def inject_precursor(events: pd.DataFrame, pattern_steps: list[str], at: datetim
 def run_chaos_test(dataset: str, source: str, n: int = 5, seed: int = 7) -> dict     # writes chaos.json
 ```
 
-`inject_precursor` copies real lines of each step template (new `event_id`s `"{dataset}:chaos:{k}"`) onto a quiet component before `at`. `run_chaos_test` injects the top `n` Failure DNA patterns at random quiet times in the test period, runs P2's `match_patterns` + `predict_failures`, and reports `injected`, `caught` (risk ≥ MEDIUM before `at`) → `Scorecard.chaos_injected/chaos_caught`.
+`inject_precursor` copies real lines of each step template (new `event_id`s `"{dataset}:chaos:{k}"`) onto a quiet component before `at`. `run_chaos_test` injects the top `n` Failure DNA patterns at random quiet times in the test period, runs P2's `match_patterns` + `predict_failures` (a control run without the injected lines at the same moment shows the catch is not luck), and reports `injected`, `caught` (risk ≥ MEDIUM before `at`) → `Scorecard.chaos_injected/chaos_caught`. Quiet = no ground-truth incident on that component from lookback before to horizon after `at`; reading ground truth for this is allowed (evaluation only, never fed to the agents).
 
 Polish: page load < 3 s on sample (cache everything), empty states everywhere, the same component filter across pages, no raw IPs (always `redact_evidence`). `tests/ui/test_api_client.py`: file fallback works with the API down. Run `pytest tests/data tests/ui`, push, post the hash for D8. Then rehearse driving the demo with P4.
 
@@ -299,4 +299,4 @@ Overview (health grid) → Replay: T-40 clear → T-32 spike dismissed (verdict 
 - [ ] Shows the full agent workflow, anomalies + verdicts, incidents + root cause + evidence graph, predictions with risk and TTF ranges, recommendations with evidence, Q&A, report download
 - [ ] `demo_scenario.json`, `replay.json`, `scorecard.json` produced; replay shows the early prediction
 - [ ] CLI has `incidents`, `predict`, `recommend`, `replay`, `scorecard`, `report`
-- [ ] Tests green; no leaky columns used outside `evaluate.py` / `select_demo_incident`
+- [ ] Tests green; no leaky columns used outside `evaluate.py` / `select_demo_incident` / `chaos.py` (chaos reads ground-truth incidents only to pick quiet moments to inject into; evaluation, not detection)
