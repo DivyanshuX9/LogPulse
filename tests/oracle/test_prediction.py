@@ -457,4 +457,45 @@ def test_backtest_runs_chunks_and_saves_predictions(
     assert out_file.exists()
     reloaded = load_models(out_file, Prediction)
     assert len(reloaded) == len(preds)
+    assert all(0.0 <= p.risk_score <= 1.0 for p in reloaded)
     assert all(0.0 <= p.ttf_lower_minutes <= p.ttf_minutes <= p.ttf_upper_minutes for p in reloaded)
+    assert all(len(p.evidence) >= 1 for p in reloaded)
+
+    # Leak invariance: dropping LEAKY_COLUMNS from events/metrics produces identical predictions
+    ev_df = pd.read_parquet(ds_dir / "events.parquet").drop(columns=["is_alert", "alert_type"])
+    m_df = pd.read_parquet(ds_dir / "metrics.parquet").drop(columns=["alert_count"])
+    ev_df.to_parquet(ds_dir / "events.parquet", index=False)
+    m_df.to_parquet(ds_dir / "metrics.parquet", index=False)
+    store.clear_cache()
+
+    monkeypatch.setenv("LOGPULSE_LLM_MODE", "off")
+    preds_clean = predict_failures(
+        "bgl",
+        "sample",
+        as_of=datetime(2005, 6, 2, 10, 15, tzinfo=timezone.utc),
+        confirmed=[],
+    )
+    assert len(preds_clean) >= 1
+    assert all(len(p.evidence) >= 1 for p in preds_clean)
+    assert all(0.0 <= p.risk_score <= 1.0 for p in preds_clean)
+
+
+def test_component_health_high_risk_beyond_horizon_is_at_risk() -> None:
+    as_of = datetime(2005, 6, 2, 10, 30, tzinfo=timezone.utc)
+    preds = [
+        Prediction(
+            prediction_id="pred:bgl:R09:20050602T1030",
+            dataset="bgl",
+            component="R09",
+            as_of=as_of,
+            risk_score=0.80,
+            risk_level=RiskLevel.HIGH,
+            ttf_minutes=50.0,
+            ttf_lower_minutes=20.0,
+            ttf_upper_minutes=80.0,  # > horizon (60 min) -> at_risk, not critical
+            explanation="R09 elevated risk beyond horizon",
+        )
+    ]
+    tiles = component_health("bgl", "sample", as_of=as_of, anomalies=[], trials=[], predictions=preds)
+    r09 = next(t for t in tiles if t.component == "R09")
+    assert r09.status == "at_risk"

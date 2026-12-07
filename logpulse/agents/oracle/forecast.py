@@ -569,12 +569,34 @@ def predict_ttf(
     return round(y_hat, 2), round(lower, 2), round(upper, 2)
 
 
+class _TTFUnpickler(pickle.Unpickler):
+    """Ensure TTFModel pickled from __main__ still resolves to forecast.TTFModel."""
+
+    def find_class(self, module: str, name: str) -> Any:
+        if module == "__main__" and name == "TTFModel":
+            return TTFModel
+        return super().find_class(module, name)
+
+
 def save_ttf_model(dataset: str, source: str, model: TTFModel) -> Path:
     """Save ``TTFModel`` to ``outputs/{source}/{dataset}/ttf_model.pkl``."""
+    to_save = model
+    if type(model).__module__ == "__main__":
+        from logpulse.agents.oracle.forecast import TTFModel as CanonicalTTFModel
+
+        to_save = CanonicalTTFModel(
+            model=model.model,
+            feature_names=model.feature_names,
+            q_hat=model.q_hat,
+            alpha=model.alpha,
+            calibration_coverage=model.calibration_coverage,
+            n_train=model.n_train,
+            fallback_quantiles=model.fallback_quantiles,
+        )
     path = output_path(dataset, source, "ttf_model.pkl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("wb") as f:
-        pickle.dump(model, f)
+        pickle.dump(to_save, f)
     return path
 
 
@@ -584,7 +606,7 @@ def load_ttf_model(dataset: str, source: str) -> TTFModel | None:
     if not path.exists():
         return None
     with path.open("rb") as f:
-        loaded = pickle.load(f)
+        loaded = _TTFUnpickler(f).load()
     if not isinstance(loaded, TTFModel):
         raise TypeError(f"Expected TTFModel in {path}, got {type(loaded).__name__}")
     return loaded
