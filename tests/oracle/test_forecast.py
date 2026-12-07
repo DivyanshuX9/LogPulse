@@ -12,8 +12,13 @@ import pytest
 from logpulse import config
 from logpulse.agents.oracle.forecast import (
     FEATURE_NAMES,
+    TTFModel,
     build_features,
     build_training_set,
+    fit_ttf_model,
+    load_ttf_model,
+    predict_ttf,
+    save_ttf_model,
 )
 from logpulse.agents.oracle.patterns import FailurePattern, save_patterns
 from logpulse.agents.sentinel.baseline import fit_baseline
@@ -155,3 +160,45 @@ def test_build_training_set_targets_in_lookback_and_time_ordered(
     assert (y > 0.0).all() and (y <= 60.0).all()
     assert t.is_monotonic_increasing
     assert (t < train_end).all()
+
+
+def test_fit_predict_ttf_conformal_coverage_and_persistence(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rng = np.random.default_rng(7)
+    n = 200
+    x = rng.uniform(0.0, 5.0, size=n)
+    y = np.maximum(1.0, 30.0 - 5.0 * x + rng.normal(0.0, 2.0, size=n))
+    X = pd.DataFrame({"x": x})
+    times = pd.Series(pd.date_range("2005-06-01", periods=n, freq="5min", tz="UTC"))
+
+    model = fit_ttf_model(X.iloc[:150], y[:150], alpha=0.1, times=times.iloc[:150])
+    assert isinstance(model, TTFModel)
+    assert model.fallback_quantiles is None
+    assert model.n_train == 150
+
+    hits = 0
+    for i in range(150, n):
+        pt, lo, hi = predict_ttf(model, {"x": float(x[i])})
+        assert 0.0 <= lo <= pt <= hi
+        if lo <= y[i] <= hi:
+            hits += 1
+    held_out_cov = hits / (n - 150)
+    assert 0.8 <= held_out_cov <= 1.0
+
+    monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "outputs")
+    save_ttf_model("bgl", "sample", model)
+    loaded = load_ttf_model("bgl", "sample")
+    assert loaded is not None
+    assert loaded.q_hat == pytest.approx(model.q_hat)
+    assert predict_ttf(loaded, {"x": 2.0}) == predict_ttf(model, {"x": 2.0})
+
+
+def test_fit_ttf_model_small_sample_fallback() -> None:
+    X = pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]})
+    y = np.array([5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0])
+    model = fit_ttf_model(X, y)
+    assert model.fallback_quantiles is not None
+    pt, lo, hi = predict_ttf(model, {"x": 3.0})
+    assert 0.0 <= lo <= pt <= hi

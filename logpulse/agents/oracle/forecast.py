@@ -1,11 +1,17 @@
 """Time-to-failure feature engineering and conformal forecasting for Oracle (Person 2, Day 2)."""
 from __future__ import annotations
 
+import argparse
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 import math
+from pathlib import Path
+import pickle
+from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor
 
 from logpulse import config
 from logpulse.agents.oracle.patterns import FailurePattern, load_patterns
@@ -299,17 +305,30 @@ def build_training_set(
     step_min = max(1.0, step_td.total_seconds() / 60.0)
     n_offsets = max(1, int(lookback_min // step_min))
 
-    # Pre-index metrics and candidate-pattern events by component for fast slicing
-    metrics_by_comp: dict[str, tuple[np.ndarray, pd.DataFrame]] = {}
+    # Pre-index metrics (as raw numpy arrays + precomputed error_count_z) and candidate-pattern events
+    metrics_by_comp: dict[str, dict[str, np.ndarray]] = {}
     if not metrics_train.empty:
         m_sorted = metrics_train.copy()
         m_sorted["window_start"] = pd.to_datetime(m_sorted["window_start"], utc=True)
         m_sorted = m_sorted.sort_values("window_start")
         for comp, grp in m_sorted.groupby("component", sort=False):
-            metrics_by_comp[str(comp)] = (
-                grp["window_start"].astype("int64").to_numpy(),
-                grp,
-            )
+            comp_str = str(comp)
+            ws_dt = [ts.to_pydatetime() for ts in grp["window_start"]]
+            ec_arr = pd.to_numeric(grp["error_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+            ez_arr = np.empty(len(grp), dtype=float)
+            for idx_w, (ws_d, ec_v) in enumerate(zip(ws_dt, ec_arr)):
+                med, mad = expected(baseline, comp_str, "error_count", ws_d)
+                ez_arr[idx_w] = _effective_z(float(ec_v), med, mad, "error_count")
+            metrics_by_comp[comp_str] = {
+                "ts": grp["window_start"].astype("int64").to_numpy(),
+                "event_count": pd.to_numeric(grp["event_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
+                "error_count": ec_arr,
+                "fatal_count": pd.to_numeric(grp["fatal_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
+                "error_z": ez_arr,
+                "new_tpl": pd.to_numeric(grp["new_template_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
+                "ce": pd.to_numeric(grp["corrected_error_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
+                "lat": pd.to_numeric(grp["latency_p95_s"], errors="coerce").to_numpy(dtype=float),
+            }
 
     events_by_comp: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     pat_vocab = {t for p in patterns for t in p.steps}
@@ -349,12 +368,25 @@ def build_training_set(
             lo_ns = as_of_ns - lookback_ns
 
             if m_entry is not None:
-                m_ts_arr, m_df = m_entry
-                m_lo = int(m_ts_arr.searchsorted(lo_ns, side="left"))
-                m_hi = int(m_ts_arr.searchsorted(as_of_ns, side="left"))
-                win_df = m_df.iloc[m_lo:m_hi]
+                m_ts = m_entry["ts"]
+                m_lo = int(m_ts.searchsorted(lo_ns, side="left"))
+                m_hi = int(m_ts.searchsorted(as_of_ns, side="left"))
+                if m_hi > m_lo:
+                    ev_c = float(m_entry["event_count"][m_lo:m_hi].sum())
+                    err_c = float(m_entry["error_count"][m_lo:m_hi].sum())
+                    fat_c = float(m_entry["fatal_count"][m_lo:m_hi].sum())
+                    err_z = float(m_entry["error_z"][m_lo:m_hi].max())
+                    new_t = float(m_entry["new_tpl"][m_lo:m_hi].sum())
+                    ce_slice = m_entry["ce"][m_lo:m_hi]
+                    ce_c = float(ce_slice.sum())
+                    ce_slope = _least_squares_slope(m_ts[m_lo:m_hi], ce_slice)
+                    lat_slice = m_entry["lat"][m_lo:m_hi]
+                    lat_valid = lat_slice[~np.isnan(lat_slice)]
+                    lat_v = float(lat_valid.mean()) if len(lat_valid) > 0 else 0.0
+                else:
+                    ev_c = err_c = fat_c = err_z = new_t = ce_c = ce_slope = lat_v = 0.0
             else:
-                win_df = metrics_train.iloc[0:0]
+                ev_c = err_c = fat_c = err_z = new_t = ce_c = ce_slope = lat_v = 0.0
 
             if e_entry is not None:
                 e_ts_arr, e_tids = e_entry
@@ -372,14 +404,26 @@ def build_training_set(
             else:
                 n_warn = 0
 
-            feats = _features_from_slice(
-                component=comp,
-                win_df=win_df,
-                match=match,
-                pattern=pat,
-                active_warnings=n_warn,
-                baseline=baseline,
-            )
+            steps_m = float(match.steps_matched) if match is not None else 0.0
+            prog = float(steps_m / max(1, len(match.steps))) if match is not None else 0.0
+            frate = float(match.historical_failure_rate) if match is not None else 0.0
+            mlead = float(pat.median_lead_minutes) if pat is not None else 0.0
+
+            feats = {
+                "pattern_steps_matched": _clean_float(steps_m),
+                "pattern_progress": _clean_float(prog),
+                "pattern_failure_rate": _clean_float(frate),
+                "pattern_median_lead": _clean_float(mlead),
+                "event_count": _clean_float(ev_c),
+                "error_count": _clean_float(err_c),
+                "fatal_count": _clean_float(fat_c),
+                "error_count_z": _clean_float(err_z),
+                "new_template_count": _clean_float(new_t),
+                "corrected_error_count": _clean_float(ce_c),
+                "corrected_error_slope": _clean_float(ce_slope),
+                "active_warning_count": _clean_float(n_warn),
+                "latency_p95_s": _clean_float(lat_v),
+            }
             lead_min = float((inc_start_ns - as_of_ns) / _NS_PER_MIN)
             fallback_rows.append((feats, lead_min, as_of_ts))
             if feats["event_count"] > 0 or feats["pattern_steps_matched"] > 0 or n_warn > 0:
@@ -404,3 +448,170 @@ def build_training_set(
     y = y[order]
     t = t.iloc[order].reset_index(drop=True)
     return X, y, t
+
+
+def _default_ttf_alpha() -> float:
+    return float(getattr(config, "TTF_ALPHA", 0.1))
+
+
+@dataclass
+class TTFModel:
+    model: Any
+    feature_names: tuple[str, ...]
+    q_hat: float
+    alpha: float
+    calibration_coverage: float
+    n_train: int
+    fallback_quantiles: tuple[float, float, float] | None = None
+
+
+def fit_ttf_model(
+    features: pd.DataFrame,
+    targets: np.ndarray,
+    alpha: float | None = None,
+    times: pd.Series | None = None,
+) -> TTFModel:
+    """Fit a GradientBoostingRegressor with split conformal residual quantile."""
+    eff_alpha = _default_ttf_alpha() if alpha is None else float(alpha)
+    y = np.asarray(targets, dtype=float)
+    X = features.copy()
+    feature_names = tuple(X.columns)
+
+    if len(X) != len(y):
+        raise ValueError(f"features ({len(X)}) and targets ({len(y)}) length mismatch")
+
+    if times is not None and len(X) > 1:
+        t_ns = pd.to_datetime(times, utc=True).astype("int64").to_numpy()
+        order = np.argsort(t_ns)
+        X = X.iloc[order].reset_index(drop=True)
+        y = y[order]
+
+    X = X.apply(pd.to_numeric, errors="coerce").fillna(0.0)
+
+    if len(X) < 20:
+        if len(y) == 0:
+            fb = (5.0, 15.0, 30.0)
+            cov = 0.0
+        else:
+            p10, p50, p90 = np.quantile(y, [0.1, 0.5, 0.9])
+            fb = (max(0.0, float(p10)), max(0.0, float(p50)), max(0.0, float(p90)))
+            cov = float(np.mean((y >= fb[0]) & (y <= fb[2])))
+        return TTFModel(
+            model=None,
+            feature_names=feature_names,
+            q_hat=float(max(fb[2] - fb[1], fb[1] - fb[0])),
+            alpha=eff_alpha,
+            calibration_coverage=round(cov, 4),
+            n_train=int(len(X)),
+            fallback_quantiles=fb,
+        )
+
+    split_idx = max(10, int(0.8 * len(X)))
+    if split_idx >= len(X) - 1:
+        split_idx = len(X) - max(2, len(X) // 5)
+
+    X_fit, y_fit = X.iloc[:split_idx], y[:split_idx]
+    X_cal, y_cal = X.iloc[split_idx:], y[split_idx:]
+
+    reg = GradientBoostingRegressor(
+        n_estimators=100,
+        max_depth=3,
+        learning_rate=0.05,
+        random_state=42,
+    )
+    reg.fit(X_fit, y_fit)
+
+    y_cal_hat = reg.predict(X_cal)
+    residuals = np.abs(y_cal - y_cal_hat)
+    n_cal = len(residuals)
+    q_level = min(1.0, math.ceil((n_cal + 1) * (1.0 - eff_alpha)) / n_cal)
+    q_hat = float(np.quantile(residuals, q_level, method="higher"))
+
+    lower = np.maximum(0.0, y_cal_hat - q_hat)
+    upper = y_cal_hat + q_hat
+    cov = float(np.mean((y_cal >= lower) & (y_cal <= upper)))
+
+    return TTFModel(
+        model=reg,
+        feature_names=feature_names,
+        q_hat=round(q_hat, 4),
+        alpha=eff_alpha,
+        calibration_coverage=round(cov, 4),
+        n_train=int(len(X)),
+        fallback_quantiles=None,
+    )
+
+
+def predict_ttf(
+    model: TTFModel,
+    features: pd.DataFrame | dict[str, float],
+    alpha: float | None = None,
+) -> tuple[float, float, float]:
+    """Return ``(point, lower, upper)`` time-to-failure estimate in minutes."""
+    _ = alpha  # calibrated at fit time; kept for signature compatibility
+    if model.fallback_quantiles is not None or model.model is None:
+        p10, p50, p90 = model.fallback_quantiles or (5.0, 15.0, 30.0)
+        point = max(0.0, float(p50))
+        lower = max(0.0, min(point, float(p10)))
+        upper = max(point, float(p90))
+        return round(point, 2), round(lower, 2), round(upper, 2)
+
+    if isinstance(features, dict):
+        row = {name: _clean_float(features.get(name, 0.0)) for name in model.feature_names}
+        df_row = pd.DataFrame([row], columns=list(model.feature_names))
+    else:
+        df_row = features.reindex(columns=list(model.feature_names), fill_value=0.0)
+        df_row = df_row.apply(pd.to_numeric, errors="coerce").fillna(0.0).iloc[:1]
+
+    y_hat = max(0.0, float(model.model.predict(df_row)[0]))
+    lower = max(0.0, y_hat - model.q_hat)
+    upper = max(y_hat, y_hat + model.q_hat)
+    return round(y_hat, 2), round(lower, 2), round(upper, 2)
+
+
+def save_ttf_model(dataset: str, source: str, model: TTFModel) -> Path:
+    """Save ``TTFModel`` to ``outputs/{source}/{dataset}/ttf_model.pkl``."""
+    path = output_path(dataset, source, "ttf_model.pkl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as f:
+        pickle.dump(model, f)
+    return path
+
+
+def load_ttf_model(dataset: str, source: str) -> TTFModel | None:
+    """Load ``TTFModel`` from ``outputs/{source}/{dataset}/ttf_model.pkl`` if present."""
+    path = output_path(dataset, source, "ttf_model.pkl")
+    if not path.exists():
+        return None
+    with path.open("rb") as f:
+        loaded = pickle.load(f)
+    if not isinstance(loaded, TTFModel):
+        raise TypeError(f"Expected TTFModel in {path}, got {type(loaded).__name__}")
+    return loaded
+
+
+def build_ttf_model(dataset: str, source: str) -> TTFModel:
+    """Build training set, fit conformal TTFModel, save to disk, and return it."""
+    X, y, t = build_training_set(dataset, source)
+    model = fit_ttf_model(X, y, alpha=_default_ttf_alpha(), times=t)
+    save_ttf_model(dataset, source, model)
+    return model
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train and save conformal TTF model.")
+    parser.add_argument("--dataset", required=True, choices=["bgl", "openstack"])
+    parser.add_argument("--source", default=config.DEFAULT_SOURCE, choices=["sample", "full"])
+    args = parser.parse_args()
+
+    model = build_ttf_model(args.dataset, args.source)
+    out = output_path(args.dataset, args.source, "ttf_model.pkl")
+    print(
+        f"Saved TTFModel to {out}: n_train={model.n_train}, "
+        f"q_hat={model.q_hat:.2f}m, coverage={model.calibration_coverage:.3f}, "
+        f"fallback={model.fallback_quantiles}"
+    )
+
+
+if __name__ == "__main__":
+    main()
