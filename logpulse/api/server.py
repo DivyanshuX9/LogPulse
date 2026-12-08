@@ -49,6 +49,18 @@ async def redact_json_responses(request: Request, call_next):
     return Response(json.dumps(payload, ensure_ascii=False).encode("utf-8"), status_code=response.status_code,
                     headers=headers, media_type="application/json")
 
+
+def _read_only() -> bool:
+    """LOGPULSE_READONLY=1 freezes the saved results (public demo deployment): /run and /replay are refused, so
+    a visitor or a stray click on Run cannot overwrite the outputs the demo and its recorded answers rely on."""
+    return os.environ.get("LOGPULSE_READONLY", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _require_writable() -> None:
+    if _read_only():
+        raise HTTPException(403, "This deployment is read-only: results are frozen for the demo.")
+
+
 ARTIFACTS: dict[str, tuple[str, type[BaseModel]]] = {
     key: (f"{key}.json", model) for key, model in {
         "anomalies": Anomaly, "early_warnings": EarlyWarning, "trials": TrialResult,
@@ -220,6 +232,7 @@ def get_artifact(dataset: Dataset, artifact: str, source: Source = "sample"):
 
 @app.post("/api/{dataset}/run")
 def monitor(dataset: Dataset, request: RunRequest) -> RunSummary:
+    _require_writable()
     try:
         state = run_monitoring(dataset, request.source, request.start, request.end)
     except FileNotFoundError as exc:
@@ -245,6 +258,7 @@ def ask(dataset: Dataset, request: AskRequest) -> AdvisorAnswer:
 
 @app.post("/api/{dataset}/replay")
 def replay(dataset: Dataset, request: ReplayRequest) -> list[ReplayFrame]:
+    _require_writable()      # run_replay rewrites replay.json; the Replay page reads the saved file instead
     try:
         from logpulse.data.replay import run_replay
     except ModuleNotFoundError as exc:

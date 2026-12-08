@@ -10,6 +10,11 @@ from logpulse.contracts import (
 from logpulse.llm.redact import redact_text
 
 
+def minutes_range(lower: float, upper: float) -> str:
+    """'2–55' rather than '1.79–55.45': whole minutes read better and the range is approximate anyway."""
+    return f"{max(0, round(lower))}–{max(0, round(upper))}"
+
+
 def recommend_actions(
     incident: CorrelatedIncident | None, prediction: Prediction | None, dataset: str,
     anomalies: list[Anomaly] | None = None,
@@ -51,7 +56,7 @@ def recommend_actions(
         )
         lower, upper = prediction.ttf_lower_minutes, prediction.ttf_upper_minutes
         if lower is not None and upper is not None:
-            facts.append(f"The model estimates {lower:g}–{upper:g} minutes to failure.")
+            facts.append(f"The model estimates {minutes_range(lower, upper)} minutes to failure.")
     if root:
         facts.append(f"Oracle ranked {safe_component} as a likely cause (score {root.score:.2f}).")
     if not facts:
@@ -78,6 +83,22 @@ def recommend_actions(
     return recommendations
 
 
+def _dedupe_key(recommendation: Recommendation) -> str:
+    """Same playbook on the same component is one action, however many incidents point at it.
+
+    The title is ``playbook.title`` filled with the component, so it identifies (playbook, component).
+    Blocked recommendations all share the "Escalate to on-call" title, so they stay keyed by id.
+    """
+    return recommendation.recommendation_id if recommendation.blocked else recommendation.title
+
+
+def _add_unique(recommendations: dict[str, Recommendation], recommendation: Recommendation) -> None:
+    key = _dedupe_key(recommendation)
+    current = recommendations.get(key)
+    if current is None or recommendation.confidence > current.confidence:
+        recommendations[key] = recommendation       # dict keeps the first-seen position on replace
+
+
 def recommend_for_state(state: PipelineState) -> list[Recommendation]:
     dataset = state["dataset"]
     anomalies = state.get("anomalies", [])
@@ -98,11 +119,11 @@ def recommend_for_state(state: PipelineState) -> list[Recommendation]:
         if prediction:
             matched_predictions.add(prediction.prediction_id)
         for recommendation in recommend_actions(incident, prediction, dataset, anomalies):
-            recommendations.setdefault(recommendation.recommendation_id, recommendation)
+            _add_unique(recommendations, recommendation)
     incident_ids = {incident.incident_id for incident in incidents}
     for prediction in predictions:
         if (prediction.risk_level == RiskLevel.HIGH and prediction.prediction_id not in matched_predictions
                 and prediction.incident_id not in incident_ids):
             for recommendation in recommend_actions(None, prediction, dataset, anomalies):
-                recommendations.setdefault(recommendation.recommendation_id, recommendation)
+                _add_unique(recommendations, recommendation)
     return list(recommendations.values())[:5]
