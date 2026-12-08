@@ -64,6 +64,16 @@ def test_report_download_and_cors(api):
     assert response.headers["access-control-allow-origin"] == "*"
 
 
+def test_report_is_redacted(api):
+    client, path = api
+    report = path("bgl", "sample", "report.md")
+    report.parent.mkdir(parents=True)
+    report.write_text("# LogPulse\nnode 172.16.96.116 down, password=abc123\n", encoding="utf-8")
+    for url in ("/api/bgl/report", "/api/bgl/report?download=true"):
+        text = client.get(url).text
+        assert "172.16.96.116" not in text and "abc123" not in text and "<IP>" in text
+
+
 def test_events_and_replay_delegate(api, monkeypatch):
     client, _ = api
     def get_events(event_ids, source):

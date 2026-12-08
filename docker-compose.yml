@@ -18,8 +18,18 @@ services:
       timeout: 4s
       retries: 10
 
+  # React dashboard (web/): built once, served by nginx, which forwards /api to the api service.
   dashboard:
+    build: ./web
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Old Streamlit dashboard, kept as a fallback: docker compose --profile streamlit up
+  streamlit:
     build: .
+    profiles: ["streamlit"]
     command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
     ports: ["127.0.0.1:8501:8501"]
     environment:

@@ -91,7 +91,7 @@ def new_event_lead_time(events: pd.DataFrame, incidents: pd.DataFrame, train_end
     test_inc = incidents[incidents["start_ts"] >= train_end]
     look = pd.Timedelta(minutes=lookback_min)
     # compare as int64 nanoseconds (flagged events are time-sorted)
-    by_comp = {c: g["timestamp"].astype("int64").to_numpy()
+    by_comp = {c: g["timestamp"].astype("datetime64[ns, UTC]").astype("int64").to_numpy()
                for c, g in flagged.groupby(flagged["component"].astype(str))}
     leads = []
     for inc in test_inc.itertuples(index=False):

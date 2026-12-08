@@ -39,6 +39,11 @@ _MAX_PATTERNS = 50
 _NS_PER_MIN = 60 * 1_000_000_000
 
 
+
+def _ns(values) -> np.ndarray:
+    """UTC timestamps as int64 nanoseconds, whatever the stored resolution (pandas 3 defaults to us)."""
+    return np.asarray(pd.to_datetime(values, utc=True).astype("datetime64[ns, UTC]").astype("int64"))
+
 def _to_utc_ts(value: object) -> pd.Timestamp:
     ts = pd.Timestamp(value)
     if ts.tzinfo is None:
@@ -62,7 +67,7 @@ def _prepare_component_streams(
     streams: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for comp, grp in df.groupby("component", sort=False):
         streams[str(comp)] = (
-            grp["timestamp"].astype("int64").to_numpy(),
+            _ns(grp["timestamp"]),
             grp["template_id"].astype(str).to_numpy(),
             grp["event_id"].astype(str).to_numpy(),
         )
@@ -343,7 +348,7 @@ def mine_failure_patterns(
     inc_by_comp: dict[str, tuple[np.ndarray, list[str]]] = {}
     for comp, grp in inc.sort_values("start_ts").groupby("component", sort=False):
         inc_by_comp[str(comp)] = (
-            grp["start_ts"].astype("int64").to_numpy(),
+            _ns(grp["start_ts"]),
             grp["incident_id"].astype(str).tolist(),
         )
 

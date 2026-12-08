@@ -49,6 +49,11 @@ _DEFAULT_REPLAY_STEP = {"bgl": "5min", "openstack": "1min"}
 _NS_PER_MIN = 60 * 1_000_000_000
 
 
+
+def _ns(values) -> np.ndarray:
+    """UTC timestamps as int64 nanoseconds, whatever the stored resolution (pandas 3 defaults to us)."""
+    return np.asarray(pd.to_datetime(values, utc=True).astype("datetime64[ns, UTC]").astype("int64"))
+
 def _to_utc_datetime(ts: object) -> datetime:
     parsed = pd.Timestamp(ts)
     if parsed.tzinfo is None:
@@ -132,7 +137,7 @@ def _features_from_slice(
     ce_slope = 0.0
     if "corrected_error_count" in win_df and "window_start" in win_df and len(win_df) >= 2:
         ws_sorted = win_df.sort_values("window_start")
-        ts_ns = pd.to_datetime(ws_sorted["window_start"], utc=True).astype("int64").to_numpy()
+        ts_ns = _ns(ws_sorted["window_start"])
         ce_vals = pd.to_numeric(ws_sorted["corrected_error_count"], errors="coerce").fillna(0.0).to_numpy()
         ce_slope = _least_squares_slope(ts_ns, ce_vals)
 
@@ -320,7 +325,7 @@ def build_training_set(
                 med, mad = expected(baseline, comp_str, "error_count", ws_d)
                 ez_arr[idx_w] = _effective_z(float(ec_v), med, mad, "error_count")
             metrics_by_comp[comp_str] = {
-                "ts": grp["window_start"].astype("int64").to_numpy(),
+                "ts": _ns(grp["window_start"]),
                 "event_count": pd.to_numeric(grp["event_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
                 "error_count": ec_arr,
                 "fatal_count": pd.to_numeric(grp["fatal_count"], errors="coerce").fillna(0.0).to_numpy(dtype=float),
@@ -339,7 +344,7 @@ def build_training_set(
             ev_sub = ev_sub.sort_values("timestamp")
             for comp, grp in ev_sub.groupby("component", sort=False):
                 events_by_comp[str(comp)] = (
-                    grp["timestamp"].astype("int64").to_numpy(),
+                    _ns(grp["timestamp"]),
                     grp["template_id"].astype(str).to_numpy(),
                 )
 
@@ -443,7 +448,7 @@ def build_training_set(
     y = np.array(targets, dtype=float)
     t = pd.Series(pd.to_datetime(sample_times, utc=True), name="timestamp")
 
-    order = np.argsort(t.astype("int64").to_numpy())
+    order = np.argsort(_ns(t))
     X = X.iloc[order].reset_index(drop=True)
     y = y[order]
     t = t.iloc[order].reset_index(drop=True)
@@ -481,7 +486,7 @@ def fit_ttf_model(
         raise ValueError(f"features ({len(X)}) and targets ({len(y)}) length mismatch")
 
     if times is not None and len(X) > 1:
-        t_ns = pd.to_datetime(times, utc=True).astype("int64").to_numpy()
+        t_ns = _ns(times)
         order = np.argsort(t_ns)
         X = X.iloc[order].reset_index(drop=True)
         y = y[order]

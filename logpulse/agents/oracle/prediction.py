@@ -69,6 +69,11 @@ _STATUS_RANK = {"critical": 4, "at_risk": 3, "watch": 2, "healthy": 1}
 _DEFAULT_HORIZON_MINUTES = {"bgl": 60, "openstack": 10}
 
 
+
+def _ns(values) -> np.ndarray:
+    """UTC timestamps as int64 nanoseconds, whatever the stored resolution (pandas 3 defaults to us)."""
+    return np.asarray(pd.to_datetime(values, utc=True).astype("datetime64[ns, UTC]").astype("int64"))
+
 def _to_utc_datetime(ts: object) -> datetime:
     parsed = pd.Timestamp(ts)
     if parsed.tzinfo is None:
@@ -495,7 +500,7 @@ def backtest(
 
     metrics_all = store.load_metrics(dataset, source, start=start_utc - lookback_td, end=end_utc)
     m_ts_ns_all = (
-        pd.to_datetime(metrics_all["window_start"], utc=True).astype("int64").to_numpy()
+        _ns(metrics_all["window_start"])
         if not metrics_all.empty
         else np.empty(0, dtype=np.int64)
     )
@@ -589,7 +594,7 @@ def backtest(
         ev_pat = events_all.loc[events_all["template_id"].astype(str).isin(pat_vocab)].copy()
         ev_pat["timestamp"] = pd.to_datetime(ev_pat["timestamp"], utc=True)
         ev_pat = ev_pat.sort_values("timestamp")
-        ev_pat_ts_ns = ev_pat["timestamp"].astype("int64").to_numpy()
+        ev_pat_ts_ns = _ns(ev_pat["timestamp"])
     else:
         ev_pat = events_all.iloc[0:0]
         ev_pat_ts_ns = np.empty(0, dtype=np.int64)
@@ -600,7 +605,7 @@ def backtest(
         m_sorted = metrics_all.copy()
         m_sorted["window_start"] = pd.to_datetime(m_sorted["window_start"], utc=True)
         m_sorted = m_sorted.sort_values("window_start")
-        m_sorted_ts_ns = m_sorted["window_start"].astype("int64").to_numpy()
+        m_sorted_ts_ns = _ns(m_sorted["window_start"])
     else:
         m_sorted = metrics_all
         m_sorted_ts_ns = np.empty(0, dtype=np.int64)

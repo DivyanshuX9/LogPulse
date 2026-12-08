@@ -161,7 +161,7 @@ def oracle_analyze(
 
     try:
         predictions = list(predict_failures(dataset, source, as_of_utc, confirmed, incidents))
-    except (FileNotFoundError, OSError, ValueError):
+    except Exception:  # forecasting must never take down correlation / root cause
         predictions = []
 
     # Refresh incident timelines when predictions match the incident's components
@@ -182,6 +182,11 @@ def oracle_analyze(
                 inc = inc.model_copy(update={"timeline": new_tl})
             updated_incidents.append(inc)
         incidents = updated_incidents
+
+    # Rank incidents first so the LLM polishes the top 3 (and graphs follow the same order)
+    incidents.sort(
+        key=lambda item: (-_top_root_score(item), _utc_dt(item.start), item.incident_id)
+    )
 
     # Optional LLM root-cause explanation polish (Phase 7: top root cause of top 3 incidents)
     explain_rc_fn = getattr(rc_mod, "explain_root_cause_with_llm", None)
@@ -208,9 +213,6 @@ def oracle_analyze(
             ]
             evidence_graphs.append(build_eg_fn(inc, pool, predictions=matching_preds))
 
-    incidents.sort(
-        key=lambda item: (-_top_root_score(item), _utc_dt(item.start), item.incident_id)
-    )
     return incidents, predictions, evidence_graphs
 
 

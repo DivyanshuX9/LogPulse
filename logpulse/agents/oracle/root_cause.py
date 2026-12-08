@@ -12,16 +12,23 @@ citations (never reading ground-truth ``LEAKY_COLUMNS``).
 """
 from __future__ import annotations
 
+import os
+import re
 from datetime import datetime, timezone
 from typing import Optional
 
 import networkx as nx
 import pandas as pd
+from pydantic import BaseModel
 
 from logpulse.contracts import (
     Anomaly,
     CorrelatedIncident,
+    EvidenceGraph,
     EvidenceRef,
+    GraphEdge,
+    GraphNode,
+    Prediction,
     RootCause,
     Severity,
 )
@@ -429,3 +436,213 @@ def rank_root_causes(
 
     ranked_items.sort(key=lambda item: (-item[0], item[1], item[2]))
     return [rc for _, _, _, rc in ranked_items[:top_k]]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Phase 6: evidence graph (incident -> components -> anomalies -> log lines, plus forecasts)
+# ---------------------------------------------------------------------------------------------------------------
+MAX_GRAPH_ANOMALIES = 10
+MAX_PRECEDES_EDGES = 10
+
+
+def _short_minutes(value: Optional[float]) -> str:
+    return "?" if value is None else f"{max(0.0, float(value)):.0f}"
+
+
+def _anomaly_label(anom: Anomaly) -> str:
+    metric = anom.metric_name.replace("_", " ")
+    if anom.metric_name in ("template", "sequence"):
+        return f"{anom.detector.value.replace('_', ' ')} (score {anom.score:.1f})"
+    return f"{metric} {anom.observed:g} vs {anom.expected:g}"
+
+
+def _prediction_label(pred: Prediction) -> str:
+    label = f"risk {pred.risk_score * 100:.0f}%"
+    if pred.ttf_lower_minutes is not None or pred.ttf_upper_minutes is not None:
+        label += f", {_short_minutes(pred.ttf_lower_minutes)}\u2013{_short_minutes(pred.ttf_upper_minutes)} min"
+    return label
+
+
+def build_evidence_graph(
+    incident: CorrelatedIncident,
+    anomalies: list[Anomaly],
+    predictions: Optional[list[Prediction]] = None,
+    max_events_per_anomaly: int = 3,
+) -> EvidenceGraph:
+    """Drawable evidence graph for one incident (the dashboard's root-cause view).
+
+    Nodes: the incident's components (exactly one ``is_root``: the top-ranked root cause), its top
+    ``MAX_GRAPH_ANOMALIES`` anomalies by score, up to ``max_events_per_anomaly`` cited log lines each,
+    and any forecasts on its components. Edges: ``correlates`` (component -> component, from
+    ``incident.edges``), ``observed_on`` (anomaly -> component), ``evidence`` (event -> anomaly),
+    ``predicts`` (prediction -> component) and ``precedes`` (earlier anomaly -> next later anomaly on a
+    different component, at most ``MAX_PRECEDES_EDGES``). Every edge endpoint is a node.
+    """
+    nodes: dict[str, GraphNode] = {}
+    edges: list[GraphEdge] = []
+    root_scores = {rc.component: rc.score for rc in incident.root_causes}
+
+    inc_ids = set(incident.anomaly_ids)
+    inc_anoms = [a for a in anomalies if a.anomaly_id in inc_ids]
+    kept = sorted(inc_anoms, key=lambda a: (-float(a.score), _utc_dt(a.window_start), a.anomaly_id))
+    kept = kept[:MAX_GRAPH_ANOMALIES]
+
+    components = list(dict.fromkeys([*(str(c) for c in incident.components), *(a.component for a in kept)]))
+    if incident.root_causes:
+        root = incident.root_causes[0].component
+    elif kept:
+        root = min(kept, key=lambda a: _utc_dt(a.window_start)).component
+    else:
+        root = components[0] if components else None
+    if root is not None and root not in components:
+        components.insert(0, root)
+
+    def add_component(comp: str) -> None:
+        if comp in nodes:
+            return
+        score = root_scores.get(comp)
+        if comp == root:
+            label = f"{comp} (root, {score:.2f})" if score is not None else f"{comp} (root)"
+        else:
+            label = f"{comp} ({score:.2f})" if score is not None else comp
+        nodes[comp] = GraphNode(node_id=comp, kind="component", label=label, component=comp, is_root=comp == root)
+
+    for comp in components:
+        add_component(comp)
+
+    for edge in incident.edges:
+        src, dst = str(edge.source), str(edge.target)
+        if src == dst:
+            continue
+        add_component(src)
+        add_component(dst)
+        lag = f"lag {_fmt_lag(float(edge.lag_seconds))}"
+        label = f"traced, {lag}" if edge.method == "request_trace" else lag
+        edges.append(GraphEdge(source=src, target=dst, kind="correlates",
+                               weight=round(float(edge.strength), 4), label=label))
+
+    for anom in kept:
+        nodes[anom.anomaly_id] = GraphNode(
+            node_id=anom.anomaly_id, kind="anomaly", label=_anomaly_label(anom),
+            component=anom.component, severity=anom.severity.value,
+        )
+        edges.append(GraphEdge(source=anom.anomaly_id, target=anom.component, kind="observed_on",
+                               weight=round(float(anom.score), 4)))
+        for ref in anom.evidence[:max(0, max_events_per_anomaly)]:
+            if ref.event_id not in nodes:
+                nodes[ref.event_id] = GraphNode(
+                    node_id=ref.event_id, kind="event",
+                    label=f"{ref.level} {ref.template_id} {_utc_dt(ref.timestamp):%H:%M:%S}",
+                    component=ref.component,
+                )
+            edges.append(GraphEdge(source=ref.event_id, target=anom.anomaly_id, kind="evidence"))
+
+    # precedes: each anomaly -> the next anomaly (in time) on a different component
+    by_time = sorted(kept, key=lambda a: (_utc_dt(a.window_start), a.anomaly_id))
+    n_precedes = 0
+    for i, earlier in enumerate(by_time):
+        if n_precedes >= MAX_PRECEDES_EDGES:
+            break
+        t0 = _utc_dt(earlier.window_start)
+        nxt = next((b for b in by_time[i + 1:]
+                    if b.component != earlier.component and _utc_dt(b.window_start) > t0), None)
+        if nxt is None:
+            continue
+        gap = (_utc_dt(nxt.window_start) - t0).total_seconds()
+        edges.append(GraphEdge(source=earlier.anomaly_id, target=nxt.anomaly_id, kind="precedes",
+                               label=f"{_fmt_lag(gap)} later"))
+        n_precedes += 1
+
+    for pred in predictions or []:
+        if pred.prediction_id in nodes:
+            continue
+        add_component(str(pred.component))
+        nodes[pred.prediction_id] = GraphNode(
+            node_id=pred.prediction_id, kind="prediction", label=_prediction_label(pred),
+            component=str(pred.component), severity=getattr(pred.risk_level, "value", str(pred.risk_level)),
+        )
+        edges.append(GraphEdge(source=pred.prediction_id, target=str(pred.component), kind="predicts",
+                               weight=round(float(pred.risk_score), 4)))
+
+    return EvidenceGraph(incident_id=incident.incident_id, dataset=incident.dataset,
+                         nodes=list(nodes.values()), edges=edges)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Phase 7: optional LLM rewrite of the top root-cause explanation
+# ---------------------------------------------------------------------------------------------------------------
+class RootCauseText(BaseModel):
+    explanation: str
+
+
+_RC_SYSTEM_PROMPT = (
+    "You are the Oracle agent in a log-monitoring system. Rewrite the root-cause explanation for an operator "
+    "in 2-3 plain sentences. Use ONLY the facts in the evidence packet: do not invent components, times, "
+    "numbers or log lines. Keep the same root-cause component. Cite log lines by their event_id in square "
+    "brackets, e.g. [bgl:4295527], using only event_ids listed in the packet."
+)
+_CITATION_RE = re.compile(r"\[([^\[\]\s]+)\]")
+MAX_RC_EXPLANATION_CHARS = 600
+
+
+def _root_cause_prompt(incident: CorrelatedIncident, root: RootCause) -> tuple[str, list[str]]:
+    from logpulse.llm.redact import redact_text
+
+    lines = [
+        f"Incident {incident.incident_id} ({incident.dataset}), "
+        f"{_utc_dt(incident.start):%Y-%m-%d %H:%M} to {_utc_dt(incident.end):%H:%M} UTC.",
+        f"Components involved: {', '.join(incident.components)}.",
+        f"Root cause: {root.component} (score {root.score:.2f}"
+        + (f", template {root.template_id}" if root.template_id else "") + ").",
+        f"Deterministic explanation: {root.explanation}",
+    ]
+    if incident.root_causes[1:]:
+        others = ", ".join(f"{rc.component} ({rc.score:.2f})" for rc in incident.root_causes[1:4])
+        lines.append(f"Other candidates: {others}.")
+    if incident.edges:
+        lines.append("Correlation edges:")
+        for e in sorted(incident.edges, key=lambda e: -e.strength)[:6]:
+            lines.append(f"- {e.source} -> {e.target}: {e.method}, lag {_fmt_lag(e.lag_seconds)}, "
+                         f"strength {e.strength:.2f}")
+    valid_ids = [ref.event_id for ref in root.evidence]
+    if root.evidence:
+        lines.append("Log lines (event_id | time | level | template | snippet):")
+        for ref in root.evidence[:5]:
+            lines.append(f"- {ref.event_id} | {_utc_dt(ref.timestamp):%H:%M:%S} | {ref.level} | "
+                         f"{ref.template_id} | {redact_text(ref.snippet)}")
+    return "\n".join(lines), valid_ids
+
+
+def _guard_citations(text: str, valid_ids: list[str]) -> str:
+    allowed = set(valid_ids)
+    cleaned = _CITATION_RE.sub(lambda m: m.group(0) if m.group(1) in allowed else "", text)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    cleaned = re.sub(r"\s+([.,;:])", r"\1", cleaned)
+    if valid_ids and not any(f"[{vid}]" in cleaned for vid in valid_ids):
+        cleaned = f"{cleaned} [{valid_ids[0]}]"
+    return cleaned
+
+
+def explain_root_cause_with_llm(incident: CorrelatedIncident, root: RootCause) -> RootCause:
+    """Gemini rewrite of ``root.explanation`` from the evidence packet only; ``root`` unchanged on any failure.
+
+    The component, score, template and evidence are never changed. Citations to event_ids outside
+    ``root.evidence`` are removed. Off when ``LOGPULSE_LLM_MODE=off`` or no client is available.
+    """
+    if os.environ.get("LOGPULSE_LLM_MODE", "").strip().lower() == "off":
+        return root
+    try:
+        from logpulse.llm.client import complete_json
+    except ImportError:
+        return root
+    prompt, valid_ids = _root_cause_prompt(incident, root)
+    try:
+        out = complete_json(prompt, RootCauseText, system=_RC_SYSTEM_PROMPT)
+    except Exception:
+        return root
+    if not isinstance(out, RootCauseText) or not out.explanation.strip():
+        return root
+    text = _guard_citations(out.explanation.strip(), valid_ids)[:MAX_RC_EXPLANATION_CHARS]
+    if root.component not in text:
+        return root                      # the rewrite must still name the same root cause
+    return root.model_copy(update={"explanation": text})

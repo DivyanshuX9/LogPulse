@@ -25,7 +25,7 @@ from logpulse import config
 from logpulse.config import output_path
 from logpulse.contracts import Anomaly, EarlyWarning, Prediction, RiskLevel, TrialResult, Verdict
 from logpulse.data import store
-from logpulse.data.day2_contracts import REPLAY_STEP, DemoScenario, ReplayFrame
+from logpulse.data.day2_contracts import PREDICTION_HORIZON_MINUTES, REPLAY_STEP, DemoScenario, ReplayFrame
 from logpulse.data.evaluate import _ts, test_incidents
 from logpulse.io import load_json, load_models, save_json, save_models
 
@@ -49,9 +49,13 @@ def select_demo_incident(dataset: str = "bgl", source: str = "sample", minutes_b
                          write: bool = True) -> Optional[DemoScenario]:
     """Choose the test-period incident that best shows an early prediction; writes ``demo_scenario.json``.
 
-    Rules: (1) a CONFIRMED anomaly or an early-warning template on the same component 45–15 min before it starts,
-    (2) no other incident on that component in the 60 min before; among those, the most ``alert_count``.
-    Fallback: the largest test incident. Returns ``None`` if the test period has no incidents.
+    Preference: (0) the Oracle's backtest forecast (``backtest_predictions.json``) put the component at MEDIUM+
+    risk at least 15 min (and at most the prediction horizon) before it started, issued after any previous incident
+    on that component — the replay can show "predicted N minutes early" (quiet incidents first, then repeats);
+    (1) a *quiet* incident (no other incident on the component in the 60 min before) with a CONFIRMED anomaly or
+    an early-warning template on the component 45–15 min before it starts. Within each rule, the most
+    ``alert_count``. Fallbacks: the largest quiet incident inside the analysed span,
+    then the largest test incident. Returns ``None`` if the test period has no incidents.
     """
     inc = test_incidents(dataset, source)
     if inc.empty:
@@ -68,12 +72,31 @@ def select_demo_incident(dataset: str = "bgl", source: str = "sample", minutes_b
                                                          EarlyWarning) if w.template_id}
     all_inc = store.load_incidents(dataset, source)
     all_starts = pd.to_datetime(all_inc["start_ts"], utc=True)
+    horizon = PREDICTION_HORIZON_MINUTES[dataset]
+    warned_at: dict[str, list[datetime]] = {}
+    for p in load_models(output_path(dataset, source, "backtest_predictions.json"), Prediction):
+        if RiskLevel(p.risk_level) in (RiskLevel.MEDIUM, RiskLevel.HIGH):
+            warned_at.setdefault(str(p.component), []).append(_ts(p.as_of))
 
     chosen, reason = None, ""
+    forecast_pick: Optional[tuple] = None    # (row, lead_minutes, quiet, minutes_since_previous_incident)
+    precursor_pick, precursor_reason = None, ""
     far, near = PRECURSOR_WINDOW
     quiet_rows = []
     for r in inc.itertuples(index=False):
         comp, start = str(r.component), r.start_utc
+        # Rule 0: forecast at MEDIUM+ near..horizon min ahead, with no other incident on the component between the
+        # warning and this one (so it is not just the tail of an incident already in progress).
+        prev = all_starts[(all_inc["component"].astype(str) == comp) & (all_starts < start)]
+        prev_start = prev.max() if len(prev) else None
+        leads = [(start - t).total_seconds() / 60 for t in warned_at.get(comp, [])
+                 if prev_start is None or t > prev_start]
+        leads = [m for m in leads if near <= m <= horizon]
+        if leads:
+            gap = None if prev_start is None else (start - prev_start).total_seconds() / 60
+            quiet = gap is None or gap >= QUIET_BEFORE_MINUTES
+            if forecast_pick is None or (quiet and not forecast_pick[2]):
+                forecast_pick = (r, max(leads), quiet, gap)
         quiet_lo = start - pd.Timedelta(minutes=QUIET_BEFORE_MINUTES)
         others = (all_inc["component"].astype(str) == comp) & (all_starts >= quiet_lo) & (all_starts < start)
         if others.any():
@@ -82,14 +105,23 @@ def select_demo_incident(dataset: str = "bgl", source: str = "sample", minutes_b
         lo, hi = start - pd.Timedelta(minutes=far), start - pd.Timedelta(minutes=near)
         pre = _confirmed_before(confirmed, comp, lo, hi)
         lines = 0 if pre else _warning_lines(dataset, source, warn_templates, comp, lo, hi)
-        if pre or lines:
-            chosen = r
+        if (pre or lines) and precursor_pick is None:
+            precursor_pick = r
             what = (f"{len(pre)} confirmed anomal{'y' if len(pre) == 1 else 'ies'}" if pre
                     else f"{lines} early-warning log line{'s' if lines != 1 else ''}")
-            reason = (f"Test-period incident on {comp} ({int(r.alert_count)} alert lines) with {what} on the same "
-                      f"component {near}–{far} min before it started and no other incident there in the hour "
-                      f"before: a visible precursor the agents can forecast from.")
-            break
+            precursor_reason = (f"Test-period incident on {comp} ({int(r.alert_count)} alert lines) with {what} on "
+                                f"the same component {near}–{far} min before it started and no other incident there "
+                                f"in the hour before: a visible precursor the agents can forecast from.")
+    if forecast_pick is not None:
+        chosen, lead, quiet, gap = forecast_pick
+        context = ("with no other incident there in the hour before" if quiet else
+                   f"a repeat failure {gap:.0f} min after the previous one on that component (the warning came after "
+                   f"that incident, not during it)")
+        reason = (f"Test-period incident on {chosen.component} ({int(chosen.alert_count)} alert lines) that the "
+                  f"Oracle's backtest forecast flagged at MEDIUM+ risk {lead:.0f} min before it started, {context}: "
+                  f"the replay shows the early prediction.")
+    elif precursor_pick is not None:
+        chosen, reason = precursor_pick, precursor_reason
     if chosen is None and covered:
         # Fallback 1: a quiet incident whose whole replay window the agents have analysed, so frames are not empty.
         lo_ok, hi_ok = covered

@@ -19,6 +19,7 @@ from logpulse.contracts import (
 )
 from logpulse.graph.run import run_monitoring
 from logpulse.io import load_json, load_models
+from logpulse.llm.redact import redact_text
 
 Dataset = Literal["bgl", "openstack"]
 Source = Literal["sample", "full"]
@@ -171,6 +172,7 @@ def report(dataset: Dataset, source: Source = "sample", download: bool = False) 
         markdown = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         markdown = build_report(dataset, source)
+    markdown = redact_text(markdown)      # the download must never carry raw IPs, tokens or request ids
     headers = {}
     if download:
         headers["Content-Disposition"] = f"attachment; filename=logpulse_{dataset}_{source}_report.md"

@@ -137,6 +137,28 @@ def test_train_period_incidents_are_never_chosen(toy_store):
     assert replay.select_demo_incident("bgl", "sample").component != "R01"
 
 
+def test_forecast_warned_incident_is_preferred(toy_store):
+    # MEDIUM on R05 40 min before its incident beats the R03 precursor rule; LOW and too-late forecasts don't count
+    save_models(toy_store / "backtest_predictions.json",
+                [pred("R05", 110, RiskLevel.MEDIUM), pred("R03", 60, RiskLevel.LOW), pred("R03", 115)])
+    scen = replay.select_demo_incident("bgl", "sample", write=False)
+    assert scen.component == "R05" and "40 min before it started" in scen.reason
+    assert "no other incident there in the hour before" in scen.reason
+
+
+def test_forecast_rule_accepts_repeat_failures_but_prefers_quiet(toy_store):
+    # R07 at 120 repeats R07 at 100; a warning at 105 came after that incident -> allowed, labelled a repeat
+    save_models(toy_store / "backtest_predictions.json", [pred("R07", 105)])
+    scen = replay.select_demo_incident("bgl", "sample", write=False)
+    assert scen.incident_id == "gt:bgl:R07:3" and "repeat failure 20 min after" in scen.reason
+    # a warning issued *before* the earlier R07 incident is not credited to the later one
+    save_models(toy_store / "backtest_predictions.json", [pred("R07", 70)])
+    assert replay.select_demo_incident("bgl", "sample", write=False).incident_id != "gt:bgl:R07:3"
+    # a quiet forecast-warned incident wins over a repeat
+    save_models(toy_store / "backtest_predictions.json", [pred("R07", 105), pred("R03", 100)])
+    assert replay.select_demo_incident("bgl", "sample", write=False).component == "R03"
+
+
 def test_fallback_without_precursor(toy_store):
     (toy_store / "trials.json").unlink()            # nothing CONFIRMED
     scen = replay.select_demo_incident("bgl", "sample", write=False)
