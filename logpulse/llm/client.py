@@ -60,6 +60,14 @@ def get_llm_client() -> LLMClient | None:
     return None
 
 
+def active_llm_mode() -> str:
+    """'live', 'recorded' or 'off': the client ``complete_text`` would use for the current agent right now."""
+    client = get_llm_client()
+    if client is None:
+        return "off"
+    return "recorded" if isinstance(client, RecordedLLMClient) else "live"
+
+
 def _cache_dir(dotenv_output: str | None) -> Path:
     output = os.environ.get("LOGPULSE_OUTPUT_DIR", dotenv_output)
     return Path(output) / "llm_cache" if output else LLM_CACHE_DIR

@@ -108,3 +108,14 @@ def test_json_responses_are_redacted_but_ids_kept(api):
     got = client.get("/api/bgl/predictions").json()[0]
     assert got["explanation"] == "link to <IP> severed"
     assert got["prediction_id"] == "pred:bgl:R02:x"
+
+
+def test_read_only_deployment_refuses_writes(api, monkeypatch):
+    client, _ = api
+    called = []
+    monkeypatch.setattr(server, "run_monitoring", lambda *args, **kwargs: called.append(args))
+    monkeypatch.setenv("LOGPULSE_READONLY", "1")
+    assert client.post("/api/bgl/run", json={"source": "sample"}).status_code == 403
+    assert client.post("/api/bgl/replay", json={}).status_code == 403
+    assert called == []
+    assert client.get("/api/bgl/predictions").status_code == 200      # reads still work
