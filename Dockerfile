@@ -7,6 +7,15 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
+# Optional offline install, for networks where the Docker VM cannot reach PyPI reliably:
+#   pip download the Linux wheels on the host, serve them (python -m http.server 8765), then
+#   docker compose build --build-arg PIP_NO_INDEX=1 --build-arg PIP_FIND_LINKS=http://host.docker.internal:8765/ \
+#                        --build-arg PIP_TRUSTED_HOST=host.docker.internal
+# Unset by default, so a normal build uses PyPI.
+ARG PIP_NO_INDEX
+ARG PIP_FIND_LINKS
+ARG PIP_TRUSTED_HOST
+
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
