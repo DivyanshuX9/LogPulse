@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { getList, getReport, getSingle, NotAvailableError } from "./client";
+import { apiStatus, getList, getReport, getSingle, NotAvailableError } from "./client";
 import type { ListArtifacts, SingleArtifacts } from "./types";
 import { useScope } from "../state/scope";
 
 const retry = (count: number, err: unknown) => !(err instanceof NotAvailableError) && count < 2;
+
+export function useApiStatus() {
+  return useQuery({
+    queryKey: ["api-health"],
+    queryFn: apiStatus,
+    refetchInterval: 15_000,
+  });
+}
 
 export function useList<K extends keyof ListArtifacts>(name: K) {
   const scope = useScope();

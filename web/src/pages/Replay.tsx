@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw, Siren, SkipBack, SkipForward } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { replay as runReplay } from "../api/client";
-import { useList, useSingle } from "../api/hooks";
+import { ReadOnlyError, replay as runReplay } from "../api/client";
+import { useApiStatus, useList, useSingle } from "../api/hooks";
 import type { ReplayFrame } from "../api/types";
 import { Gauge } from "../components/risk";
 import { Card, Gate, PageHeader, RiskPill } from "../components/ui";
@@ -137,19 +137,24 @@ function Player({ frames, component }: { frames: ReplayFrame[]; component?: stri
 
 export default function Replay() {
   const scope = useScope();
+  const status = useApiStatus();
+  const readonly = status.data?.readonly === true;
   const frames = useList("replay");
   const scenario = useSingle("demo_scenario");
   const qc = useQueryClient();
   const recompute = useMutation({
     mutationFn: () => runReplay(scope, scenario.data?.incident_id),
     onSuccess: (data) => qc.setQueryData([scope.mode, scope.source, scope.dataset, "replay"], data),
+    onError: (e) => {
+      if (e instanceof ReadOnlyError) return;
+    },
   });
 
   const key = useMemo(() => (frames.data ?? []).map((f) => f.as_of).join(), [frames.data]);
   return (
     <>
       <PageHeader eyebrow="Time-travel replay" title="Watch LogPulse call a real failure early"
-        actions={scope.mode === "live" && (
+        actions={scope.mode === "live" && !readonly && (
           <button className="btn-ghost" disabled={recompute.isPending} onClick={() => recompute.mutate()}>
             <RotateCcw className={clsx("h-4 w-4", recompute.isPending && "animate-spin")} /> {recompute.isPending ? "Replaying…" : "Recompute replay"}
           </button>

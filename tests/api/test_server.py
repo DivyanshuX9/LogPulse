@@ -115,6 +115,7 @@ def test_read_only_deployment_refuses_writes(api, monkeypatch):
     called = []
     monkeypatch.setattr(server, "run_monitoring", lambda *args, **kwargs: called.append(args))
     monkeypatch.setenv("LOGPULSE_READONLY", "1")
+    assert client.get("/api/health").json()["readonly"] is True
     assert client.post("/api/bgl/run", json={"source": "sample"}).status_code == 403
     assert client.post("/api/bgl/replay", json={}).status_code == 403
     assert called == []

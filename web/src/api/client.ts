@@ -30,6 +30,19 @@ export class NotAvailableError extends Error {
   }
 }
 
+export class ReadOnlyError extends Error {
+  constructor(message = "Demo deployment is read-only — showing pre-computed results.") {
+    super(message);
+  }
+}
+
+export interface ApiStatus {
+  online: boolean;
+  readonly: boolean;
+}
+
+const ENV_READONLY = import.meta.env.VITE_READONLY === "1" || import.meta.env.VITE_READONLY === "true";
+
 // Same origin by default (Vite proxy / nginx); a hosted dashboard sets VITE_API_URL to the API's base URL.
 const API = `${(import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")}/api`;
 
@@ -83,13 +96,21 @@ export function reportDownloadUrl(scope: Scope): string {
     : `${API}/${scope.dataset}/report?source=${scope.source}&download=true`;
 }
 
-export async function apiHealth(): Promise<boolean> {
+export async function apiStatus(): Promise<ApiStatus> {
   try {
     const res = await fetch(`${API}/health`);
-    return res.ok && (res.headers.get("content-type") ?? "").includes("json");
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) {
+      return { online: false, readonly: ENV_READONLY };
+    }
+    const data = (await res.json()) as { status?: string; readonly?: boolean };
+    return { online: data.status === "ok" || res.ok, readonly: Boolean(data.readonly ?? ENV_READONLY) };
   } catch {
-    return false;
+    return { online: false, readonly: ENV_READONLY };
   }
+}
+
+export async function apiHealth(): Promise<boolean> {
+  return (await apiStatus()).online;
 }
 
 async function post<T>(url: string, body: unknown, artifact: string): Promise<T> {
@@ -102,6 +123,16 @@ async function post<T>(url: string, body: unknown, artifact: string): Promise<T>
     });
   } catch {
     throw new NotAvailableError(artifact, "API is not reachable");
+  }
+  if (res.status === 403) {
+    let detail = "Demo deployment is read-only — showing pre-computed results.";
+    try {
+      const parsed = (await res.json()) as { detail?: string };
+      if (parsed.detail) detail = parsed.detail;
+    } catch {
+      /* non-json 403 */
+    }
+    throw new ReadOnlyError(detail);
   }
   if (res.status === 404 || res.status === 501) throw new NotAvailableError(artifact);
   if (!res.ok) throw new Error(`${artifact}: HTTP ${res.status} ${await res.text()}`);

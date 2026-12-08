@@ -5,8 +5,9 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiHealth, runPipeline } from "../api/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ReadOnlyError, runPipeline } from "../api/client";
+import { useApiStatus } from "../api/hooks";
 import type { Dataset, Source } from "../api/types";
 import { useScope } from "../state/scope";
 import { Tabs } from "./ui";
@@ -109,7 +110,7 @@ function MobileNav() {
 function TopBar() {
   const scope = useScope();
   const qc = useQueryClient();
-  const health = useQuery({ queryKey: ["api-health"], queryFn: apiHealth, refetchInterval: 15_000 });
+  const health = useApiStatus();
   const [lastRun, setLastRun] = useState<string | null>(null);
   const run = useMutation({
     mutationFn: () => runPipeline(scope),
@@ -117,9 +118,16 @@ function TopBar() {
       setLastRun(`${s.anomalies} anomalies · ${s.confirmed} confirmed · ${s.predictions} predictions`);
       qc.invalidateQueries();
     },
-    onError: (e) => setLastRun(`Run failed: ${(e as Error).message}`),
+    onError: (e) => {
+      if (e instanceof ReadOnlyError) {
+        setLastRun("Read-only demo: showing pre-computed results.");
+        return;
+      }
+      setLastRun(`Run failed: ${(e as Error).message}`);
+    },
   });
-  const online = health.data === true;
+  const online = health.data?.online === true;
+  const readonly = health.data?.readonly === true;
 
   return (
     <div className="sticky top-0 z-20 border-b border-white/[0.05] bg-ink-950/70 backdrop-blur-xl">
@@ -151,12 +159,18 @@ function TopBar() {
           </span>
           <button
             className="btn-primary"
-            disabled={!online || scope.mode !== "live" || run.isPending}
+            disabled={!online || readonly || scope.mode !== "live" || run.isPending}
             onClick={() => run.mutate()}
-            title={scope.mode !== "live" ? "Switch to Live API to run the agents" : "Run Sentinel → Skeptic → Oracle → Advisor"}
+            title={
+              scope.mode !== "live"
+                ? "Switch to Live API to run the agents"
+                : readonly
+                  ? "Read-only demo deployment: results are pre-computed"
+                  : "Run Sentinel → Skeptic → Oracle → Advisor"
+            }
           >
             <Play className={clsx("h-4 w-4", run.isPending && "animate-pulse")} />
-            {run.isPending ? "Agents running…" : "Run agents"}
+            {run.isPending ? "Agents running…" : readonly ? "Read-only demo" : "Run agents"}
           </button>
         </div>
       </div>

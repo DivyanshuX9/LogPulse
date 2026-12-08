@@ -116,8 +116,8 @@ class AskRequest(BaseModel):
 
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, str | bool]:
+    return {"status": "ok", "readonly": _read_only()}
 
 
 @app.get("/api/events")
