@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: logpulse-api
+    runtime: python
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: pip install -r deploy/hf-space/requirements.txt && pip install --no-deps -e . && python scripts/prepare_render.py
+    startCommand: python -m uvicorn logpulse.api.server:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: LOGPULSE_LLM_MODE
+        value: off
+      - key: LOGPULSE_REDACT_API
+        value: "1"
