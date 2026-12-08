@@ -1,11 +1,13 @@
 """HTTP endpoints for LogPulse monitoring and saved results."""
 from __future__ import annotations
 
+import json
+import os
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 from logpulse.agents.advisor import tools
@@ -19,13 +21,33 @@ from logpulse.contracts import (
 )
 from logpulse.graph.run import run_monitoring
 from logpulse.io import load_json, load_models
-from logpulse.llm.redact import redact_text
+from logpulse.llm.redact import redact_json, redact_text
 
 Dataset = Literal["bgl", "openstack"]
 Source = Literal["sample", "full"]
 
 app = FastAPI(title="LogPulse")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+# Every JSON response is redacted (IPs, tokens, request ids, UUIDs) before it leaves the server, so a public
+# deployment never serves raw log identifiers even to clients that bypass the dashboard. Id fields are kept so
+# citations still resolve. Set LOGPULSE_REDACT_API=0 to turn it off for local debugging.
+REDACT_API = os.environ.get("LOGPULSE_REDACT_API", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+@app.middleware("http")
+async def redact_json_responses(request: Request, call_next):
+    response = await call_next(request)
+    if not REDACT_API or not response.headers.get("content-type", "").startswith("application/json"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    try:
+        payload = redact_json(json.loads(body))
+    except ValueError:
+        return Response(body, status_code=response.status_code, headers=dict(response.headers))
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    return Response(json.dumps(payload, ensure_ascii=False).encode("utf-8"), status_code=response.status_code,
+                    headers=headers, media_type="application/json")
 
 ARTIFACTS: dict[str, tuple[str, type[BaseModel]]] = {
     key: (f"{key}.json", model) for key, model in {

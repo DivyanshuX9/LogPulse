@@ -96,3 +96,15 @@ def test_events_and_replay_delegate(api, monkeypatch):
     response = client.post("/api/bgl/replay", json={"source": "full", "incident_id": "i1"})
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_json_responses_are_redacted_but_ids_kept(api):
+    client, path = api
+    prediction = Prediction(
+        prediction_id="pred:bgl:R02:x", dataset="bgl", component="R02", as_of="2005-11-21T00:00:00Z",
+        risk_score=0.8, risk_level="HIGH", explanation="link to 10.1.2.3 severed",
+    )
+    save_models(path("bgl", "sample", "predictions.json"), [prediction])
+    got = client.get("/api/bgl/predictions").json()[0]
+    assert got["explanation"] == "link to <IP> severed"
+    assert got["prediction_id"] == "pred:bgl:R02:x"

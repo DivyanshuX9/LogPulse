@@ -29,7 +29,7 @@ from logpulse.config import DATASETS, INCIDENT_GAP, LOOKBACK_MINUTES, OUTPUT_DIR
 from logpulse.contracts import Anomaly, EarlyWarning, RouteDecision, TrialResult
 from logpulse.data import store
 from logpulse.io import load_json, load_models
-from logpulse.llm.redact import redact_evidence, redact_text
+from logpulse.llm.redact import redact_evidence, redact_text, redact_json
 
 DEMO_DIR = ROOT_DIR / "web" / "public" / "demo"
 SEV_W = {"CRITICAL": 1.0, "HIGH": 0.7, "MEDIUM": 0.4, "LOW": 0.2}
@@ -90,23 +90,6 @@ def ts(s) -> datetime:
 
 def ev_dump(refs) -> list[dict]:
     return [r.model_dump(mode="json") for r in redact_evidence(list(refs))]
-
-
-_ID_KEY = re.compile(r"(^|_)ids?$")
-_KEEP_KEYS = {"source", "target", "node_id"}       # component / node ids in graph edges
-
-
-def redact_json(data, key: str = ""):
-    """Redact IPs, tokens and request ids in every text value; id fields stay intact so citations still resolve."""
-    if _ID_KEY.search(key) or key in _KEEP_KEYS:
-        return data
-    if isinstance(data, str):
-        return redact_text(data)
-    if isinstance(data, list):
-        return [redact_json(x, key) for x in data]
-    if isinstance(data, dict):
-        return {k: redact_json(v, k) for k, v in data.items()}
-    return data
 
 
 def write(dir_: Path, name: str, data) -> None:

@@ -43,3 +43,21 @@ def redact_evidence(refs: list[EvidenceRef]) -> list[EvidenceRef]:
     """Return evidence copies with redacted snippets and unchanged citation IDs."""
     limit = 240
     return [ref.model_copy(update={"snippet": redact_text(ref.snippet)[:limit]}) for ref in refs]
+
+
+# Id fields (``*_id``, ``*_ids``) and graph endpoints stay intact so citations and links still resolve.
+_ID_KEY = re.compile(r"(^|_)ids?$")
+_KEEP_KEYS = {"source", "target", "node_id"}
+
+
+def redact_json(data, key: str = ""):
+    """Redact every text value in a JSON-like structure, leaving id fields untouched."""
+    if _ID_KEY.search(key) or key in _KEEP_KEYS:
+        return data
+    if isinstance(data, str):
+        return redact_text(data)
+    if isinstance(data, list):
+        return [redact_json(x, key) for x in data]
+    if isinstance(data, dict):
+        return {k: redact_json(v, k) for k, v in data.items()}
+    return data

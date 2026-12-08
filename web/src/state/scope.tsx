@@ -12,15 +12,18 @@ interface ScopeState extends Scope {
 
 const ScopeContext = createContext<ScopeState | null>(null);
 const KEY = "logpulse.scope";
+// First-visit mode: "demo" locally; deployments with a backend set VITE_DEFAULT_MODE=live at build time.
+const DEFAULT_MODE: DataMode = import.meta.env.VITE_DEFAULT_MODE === "live" ? "live" : "demo";
 
 function load(): Scope {
+  const base: Scope = { dataset: "bgl", source: "sample", mode: DEFAULT_MODE };
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { dataset: "bgl", source: "sample", mode: "demo", ...JSON.parse(raw) };
+    if (raw) return { ...base, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable */
   }
-  return { dataset: "bgl", source: "sample", mode: "demo" };
+  return base;
 }
 
 export function ScopeProvider({ children }: { children: ReactNode }) {

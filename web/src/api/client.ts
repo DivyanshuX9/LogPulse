@@ -30,7 +30,8 @@ export class NotAvailableError extends Error {
   }
 }
 
-const API = "/api";
+// Same origin by default (Vite proxy / nginx); a hosted dashboard sets VITE_API_URL to the API's base URL.
+const API = `${(import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")}/api`;
 
 async function getJson<T>(url: string, artifact: string): Promise<T> {
   let res: Response;
