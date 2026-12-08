@@ -220,6 +220,9 @@ class AdvisorAnswer(BaseModel):
     cited_event_ids: list[str]
     recommendations: list[Recommendation] = []
     unsupported_claims_removed: int = 0
+    # Who wrote the answer text: Gemini now ("live"), a cached Gemini answer ("recorded"), or the cited facts
+    # template ("deterministic", also used whenever the LLM is off, fails, or a recording is missing).
+    answer_source: Literal["live", "recorded", "deterministic"] = "deterministic"
 
 
 class PipelineState(TypedDict, total=False):

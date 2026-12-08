@@ -62,7 +62,9 @@ def test_agent_uses_advisor_context_and_caps_enrichment(monkeypatch, forecast):
         return None
 
     monkeypatch.setattr(agent, "complete_json", complete)
-    predictions = [forecast.model_copy(update={"prediction_id": f"p{i}"}) for i in range(8)]
+    # distinct components: the same playbook on the same component is merged into one action
+    predictions = [forecast.model_copy(update={"prediction_id": f"p{i}", "component": f"R{10 + i}"})
+                   for i in range(8)]
     update = nodes.advisor_recommend({"dataset": "bgl", "predictions": predictions})
     assert len(update["recommendations"]) == 5
     assert calls == ["advisor"] * 5
