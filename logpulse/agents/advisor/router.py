@@ -14,7 +14,7 @@ MonitoringRoute = Literal["oracle", "sentinel", "end"]
 
 _QUESTION_RULES = {
     AgentName.ORACLE: re.compile(
-        r"\b(?:why|root|causes?|sources?|when|risks?|next|predict\w*|fail\w*)\b", re.IGNORECASE
+        r"\b(?:why|root|caus\w*|sources?|when|risks?|next|predict\w*|fail\w*|incidents?)\b", re.IGNORECASE
     ),
     AgentName.SENTINEL: re.compile(r"\b(?:spik\w*|anomal\w*|errors?|unusual)\b", re.IGNORECASE),
     AgentName.SKEPTIC: re.compile(r"\b(?:real|false|noise|noisy|normal)\b", re.IGNORECASE),

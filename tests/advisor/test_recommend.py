@@ -60,3 +60,20 @@ def test_state_links_prediction_to_incident_and_limits_output():
     assert result[0].target_id == "p1"
     assert len({rec.recommendation_id for rec in result}) == 5
     assert all(rec.target_id != "low" for rec in result)
+
+
+def test_same_playbook_on_same_component_is_one_action():
+    # Fleet-wide BGL events: several incidents share the same root rack, so the Actions page
+    # must not show the same card once per incident.
+    first = incident(score=0.9)
+    second = first.model_copy(update={"incident_id": "inc:bgl:2"})
+    third = first.model_copy(update={"incident_id": "inc:bgl:3"})
+    result = recommend_for_state({"dataset": "bgl", "incidents": [first, second, third], "predictions": []})
+    assert [rec.title for rec in result] == ["Investigate rising memory errors on R06"]
+    assert result[0].target_id == "inc:bgl:1"
+
+
+def test_time_to_failure_is_rounded_in_rationale():
+    fuzzy = prediction().model_copy(update={"ttf_lower_minutes": 1.79, "ttf_upper_minutes": 55.45})
+    [rec] = recommend_actions(None, fuzzy, "bgl")
+    assert "2–55 minutes" in rec.rationale and "1.79" not in rec.rationale

@@ -19,17 +19,25 @@ response (IPs, tokens, request ids), so it is safe to be public.
    .venv\Scripts\pip install huggingface_hub
    .venv\Scripts\hf auth login
    ```
-4. Make sure `outputs/sample/` is current (run the pipeline: `analyze`, `replay`, `scorecard`, `report`), then
-   build and upload the Space (replace `YOUR_HF_USER`):
+4. Make sure `outputs/sample/` is current (run the pipeline: `analyze`, `replay`, `scorecard`, `report`). If the
+   Space will use recorded Gemini answers, record them now, after the outputs are final, and check them:
+   ```powershell
+   .venv\Scripts\python scripts\p4_check_recorded.py --record     # needs GEMINI_API_KEY in .env
+   ```
+   Then build and upload the Space (replace `YOUR_HF_USER`):
    ```powershell
    .venv\Scripts\python scripts\build_hf_space.py --upload YOUR_HF_USER/logpulse-api
    ```
-   This creates the Space if needed and uploads `build/hf-space/` (code, sample data, results; no `.env`).
+   This creates the Space if needed and uploads `build/hf-space/` (code, sample data, results, recorded answers in
+   `outputs/llm_cache`; no `.env`). The Space is read-only (`LOGPULSE_READONLY=1`): `POST /run` and `POST /replay`
+   return 403, so nobody can overwrite the frozen results.
 5. Open `https://huggingface.co/spaces/YOUR_HF_USER/logpulse-api`, wait for **Running**, then check
    `https://YOUR_HF_USER-logpulse-api.hf.space/api/health` returns `{"status": "ok"}`.
-6. Optional, Gemini answers: Space → Settings → *Variables and secrets*: secret `GEMINI_API_KEY`, variable
-   `LOGPULSE_LLM_MODE=live` (or `recorded` after recording the demo answers). Without it the API uses
-   deterministic text.
+6. Optional, Gemini answers: Space → Settings → *Variables and secrets*: variable `LOGPULSE_LLM_MODE=recorded`
+   (recommended: no key needed, no quota, same answers every time). `live` also needs the secret `GEMINI_API_KEY`
+   and lets any visitor spend that key's quota. Without either the API uses deterministic text. Recorded answers
+   only replay for the exact same outputs, question text and `GEMINI_MODEL`; anything else falls back to
+   deterministic text, and `answer_source` in the `/ask` response says which one you got.
 
 Free Spaces sleep after ~48 h without visits; the first request wakes them (about a minute). Open the site a few
 minutes before demoing.

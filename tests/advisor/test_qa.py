@@ -5,7 +5,7 @@ import pytest
 from logpulse.agents.advisor import qa, tools
 from logpulse.agents.advisor.citations import extract_citations
 from logpulse.contracts import (
-    CorrelatedIncident, EvidenceRef, Prediction, Recommendation, RootCause, TrialResult,
+    CorrelatedIncident, CorrelationEdge, EvidenceRef, Prediction, Recommendation, RootCause, TrialResult,
 )
 from logpulse.io import save_models
 
@@ -86,3 +86,41 @@ def test_unknown_component_abstains(qa_artifacts):
     result = qa.answer_question("Why is R99 at risk?", "bgl", "sample")
     assert result.answer == "I don't have enough evidence to answer."
     assert result.cited_event_ids == result.recommendations == []
+
+
+def test_what_next_lists_top_components_with_rounded_ranges(qa_artifacts):
+    path = tools.output_path("bgl", "sample", "predictions.json")
+    [r03, r04] = [p for p in tools.get_predictions("bgl", "sample")]
+    save_models(path, [r03.model_copy(update={"ttf_lower_minutes": 1.79, "ttf_upper_minutes": 55.45}), r04])
+    result = qa.answer_question("What will fail next?", "bgl", "sample")
+    risks = [line for line in result.answer.splitlines() if line.startswith("Risk:")]
+    assert [line.split()[1] for line in risks] == ["R04", "R03"]          # highest risk first
+    assert "2–55 minutes" in result.answer and "1.79" not in result.answer
+    assert result.answer_source == "deterministic"
+
+
+def test_component_inside_a_wider_incident_names_the_root_and_the_trace(qa_artifacts):
+    ref = lambda n, comp: EvidenceRef(event_id=f"openstack:abnormal:{n}", timestamp=NOW, component=comp,
+                                      template_id="t", level="INFO", snippet="request")
+    save_models(tools.output_path("openstack", "sample", "incidents.json"), [CorrelatedIncident(
+        incident_id="inc2", dataset="openstack", start=NOW, end=NOW, components=["nova-compute", "nova-api"],
+        anomaly_ids=[], edges=[CorrelationEdge(source="nova-api", target="nova-compute", lag_seconds=0.2,
+                                               strength=1.0, method="request_trace")],
+        root_causes=[RootCause(component="nova-compute", score=0.84, explanation="slow", evidence=[ref(1, "nova-compute")]),
+                     RootCause(component="nova-api", score=0.35, explanation="api", evidence=[ref(2, "nova-api")])],
+    )])
+    result = qa.answer_question("What caused the nova-api incident?", "openstack", "sample")
+    assert "nova-api is one of 2 components in an incident whose likely cause" in result.answer
+    assert "is nova-compute" in result.answer
+    assert "How it spread: requests were traced from nova-api to nova-compute" in result.answer
+
+
+def test_answer_source_reports_who_wrote_the_text(qa_artifacts, monkeypatch):
+    monkeypatch.setattr(qa, "complete_text", lambda *args, **kwargs: "Risk is elevated [bgl:1].")
+    monkeypatch.setattr(qa, "active_llm_mode", lambda: "recorded")
+    assert qa.answer_question("Why is R03 at risk?", "bgl", "sample").answer_source == "recorded"
+    monkeypatch.setattr(qa, "active_llm_mode", lambda: "live")
+    assert qa.answer_question("Why is R03 at risk?", "bgl", "sample").answer_source == "live"
+    # an LLM answer with no valid citation falls back to the cited facts, and says so
+    monkeypatch.setattr(qa, "complete_text", lambda *args, **kwargs: "Made up [bgl:999].")
+    assert qa.answer_question("Why is R03 at risk?", "bgl", "sample").answer_source == "deterministic"

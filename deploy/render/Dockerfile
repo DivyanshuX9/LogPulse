@@ -2,7 +2,7 @@
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    LOGPULSE_LLM_MODE=off LOGPULSE_REDACT_API=1
+    LOGPULSE_LLM_MODE=off LOGPULSE_REDACT_API=1 LOGPULSE_READONLY=1
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 \

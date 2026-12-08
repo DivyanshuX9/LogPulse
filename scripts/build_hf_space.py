@@ -4,9 +4,10 @@
     python scripts/build_hf_space.py --upload USER/SPACE     # also upload (after `hf auth login`)
 
 The Space gets: deploy/hf-space/{Dockerfile,README.md,requirements.txt}, pyproject.toml, logpulse/,
-data/processed/sample/ (processed parquet) and outputs/sample/ (the agents' saved results). Run the pipeline
-(`logpulse analyze`, replay, scorecard, report) first so outputs/sample is current. No .env or keys are copied:
-set GEMINI_API_KEY as a Space secret instead.
+data/processed/sample/ (processed parquet), outputs/sample/ (the agents' saved results) and outputs/llm_cache/
+(recorded Gemini answers, so LOGPULSE_LLM_MODE=recorded works on the Space). Run the pipeline (`logpulse analyze`,
+replay, scorecard, report) and `python scripts/p4_check_recorded.py --record` first so both are current. No .env
+or keys are copied: set GEMINI_API_KEY as a Space secret instead. The Space is read-only (LOGPULSE_READONLY=1).
 """
 from __future__ import annotations
 
@@ -33,6 +34,14 @@ def build() -> Path:
         if not src.exists():
             sys.exit(f"missing {rel}: build the sample data and run the pipeline first")
         shutil.copytree(src, OUT / rel, ignore=SKIP)
+    # Recorded answers live in outputs/llm_cache (not under outputs/sample). They hold only Gemini's replies to
+    # redacted prompts, keyed by a hash, so they are safe to ship; without them "recorded" mode silently falls back.
+    cache = ROOT / "outputs" / "llm_cache"
+    if cache.is_dir() and any(cache.glob("*.json")):
+        shutil.copytree(cache, OUT / "outputs" / "llm_cache")
+        print(f"Recorded LLM answers: {len(list(cache.glob('*.json')))} files")
+    else:
+        print("No recorded LLM answers (outputs/llm_cache): the Space will use deterministic answers")
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 1e6
     print(f"Space folder ready: {OUT} ({size:.1f} MB)")
     return OUT

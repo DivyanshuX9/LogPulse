@@ -13,3 +13,5 @@ services:
         value: off
       - key: LOGPULSE_REDACT_API
         value: "1"
+      - key: LOGPULSE_READONLY
+        value: "1"
